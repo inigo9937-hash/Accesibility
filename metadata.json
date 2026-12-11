@@ -1,0 +1,6 @@
+{
+  "name": "Barreras Zero",
+  "description": "Simulador de Accesibilidad Universal basado en normativa española (CTE DB-SUA, RD 505/2007 y UNE 170001:2023).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

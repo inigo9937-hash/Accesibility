@@ -1,0 +1,1369 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Simulador de Accesibilidad Universal basado en normativa española (CTE DB-SUA)">
+<meta name="theme-color" content="#1e293b">
+<title>Barreras Zero · Simulador de Accesibilidad Universal</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  
+  /* Resultados semáforo */
+  .resultado.verde { background: #dcfce7; color: #166534; border-left: 4px solid #16a34a; }
+  .resultado.amarillo { background: #fef3c7; color: #92400e; border-left: 4px solid #d97706; }
+  .resultado.rojo { background: #fee2e2; color: #991b1b; border-left: 4px solid #dc2626; }
+  
+  /* Sliders */
+  input[type="range"] { accent-color: #1e40af; height: 6px; }
+  input[type="range"]::-webkit-slider-thumb {
+    appearance: none; width: 20px; height: 20px;
+    background: #1e40af; border: 2px solid #fff; border-radius: 50%; cursor: pointer;
+  }
+  
+  /* Tabs */
+  .tab-activa { background: #1e293b; color: white; }
+  .tab-inactiva { background: #e2e8f0; color: #334155; }
+  .tab-inactiva:hover { background: #cbd5e1; }
+  
+  /* Eslabones cadena */
+  .eslabon-verde { background: #dcfce7; border: 2px solid #16a34a; }
+  .eslabon-amarillo { background: #fef3c7; border: 2px solid #d97706; }
+  .eslabon-rojo { background: #fee2e2; border: 2px solid #dc2626; }
+  .eslabon-pendiente { background: #f1f5f9; border: 2px solid #cbd5e1; }
+  
+  /* Referencia técnica */
+  .referencia-tecnica { background: #f1f5f9; border-left: 4px solid #64748b; }
+  
+  /* Gauge */
+  .gauge-circle { transition: stroke-dasharray 0.5s ease, stroke 0.5s ease; }
+  
+  /* Scroll suave */
+  html { scroll-behavior: smooth; }
+  
+  /* Accesibilidad */
+  *:focus-visible { outline: 3px solid #3b82f6; outline-offset: 2px; }
+  
+  /* Animación sutil */
+  .fade-in { animation: fadeIn 0.3s ease-in; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+</style>
+</head>
+<body class="bg-slate-100 min-h-screen">
+
+<!-- ============================================ -->
+<!-- HEADER -->
+<!-- ============================================ -->
+<header class="bg-slate-800 text-white p-4 shadow-lg sticky top-0 z-40">
+  <div class="max-w-7xl mx-auto flex items-center justify-between flex-wrap gap-3">
+    <div>
+      <h1 class="text-2xl font-bold">🚫 Barreras Zero</h1>
+      <p class="text-xs text-slate-300">Simulador de Accesibilidad Universal · Normativa Española (CTE DB-SUA)</p>
+    </div>
+    <div class="flex gap-2 flex-wrap items-center">
+      <select id="selectorCCAA" class="px-3 py-2 rounded text-slate-800 text-sm font-medium bg-white" aria-label="Comunidad Autónoma">
+        <optgroup label="🇪🇸 Estatal">
+          <option value="estatal">Normativa estatal</option>
+        </optgroup>
+        <optgroup label="🏔️ Zona Norte">
+          <option value="paisvasco">País Vasco</option>
+          <option value="navarra">Navarra</option>
+          <option value="cantabria">Cantabria</option>
+          <option value="asturias">Asturias</option>
+          <option value="galicia">Galicia</option>
+        </optgroup>
+        <optgroup label="Otras CCAA">
+          <option value="andalucia">Andalucía</option>
+          <option value="cataluna">Cataluña</option>
+          <option value="madrid">Madrid</option>
+          <option value="valencia">Valencia</option>
+        </optgroup>
+      </select>
+      <label class="flex items-center gap-2 bg-slate-700 px-3 py-2 rounded text-sm cursor-pointer hover:bg-slate-600">
+        <input type="checkbox" id="modoTecnico" class="cursor-pointer">
+        🔬 Modo Técnico
+      </label>
+    </div>
+  </div>
+</header>
+
+<!-- ============================================ -->
+<!-- SELECTOR TIPOLOGÍA -->
+<!-- ============================================ -->
+<div class="max-w-7xl mx-auto p-4">
+  <div class="flex gap-2 flex-wrap" id="selectorTipologia" role="tablist">
+    <button data-tipo="residencial" class="tab-activa px-4 py-2 rounded-lg font-semibold" role="tab" aria-selected="true">🏠 Residencial</button>
+    <button data-tipo="deportivo" class="tab-inactiva px-4 py-2 rounded-lg font-semibold" role="tab" aria-selected="false">🏟️ Deportivo</button>
+    <button data-tipo="cultural" class="tab-inactiva px-4 py-2 rounded-lg font-semibold" role="tab" aria-selected="false">🏛️ Cultural</button>
+  </div>
+</div>
+
+<!-- ============================================ -->
+<!-- LAYOUT PRINCIPAL -->
+<!-- ============================================ -->
+<div class="max-w-7xl mx-auto p-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+  <!-- COLUMNA IZQUIERDA: ELEMENTOS -->
+  <aside class="lg:col-span-3 bg-white rounded-xl shadow p-4 h-fit">
+    <h3 class="font-bold text-slate-800 mb-3">📋 Elementos</h3>
+    <div id="listaElementos" class="space-y-2"></div>
+    
+    <!-- Info normativa -->
+    <div class="mt-4 p-3 bg-blue-50 rounded border-l-4 border-blue-500">
+      <p class="text-xs font-semibold text-blue-900 mb-1">📜 Normativa aplicable:</p>
+      <p class="text-xs text-blue-800" id="normativaAplicable">CTE DB-SUA + RD 505/2007</p>
+      <p class="text-xs text-blue-700 mt-2 italic" id="descripcionCCAA"></p>
+    </div>
+  </aside>
+
+  <!-- COLUMNA CENTRAL: VISUALIZACIÓN -->
+  <main class="lg:col-span-6 space-y-4">
+    
+    <!-- SVG Dinámico -->
+    <div class="bg-white rounded-xl shadow p-4">
+      <h3 class="font-bold text-slate-800 mb-3">📐 Vista técnica en tiempo real</h3>
+      <div id="visualizadorSVG" class="fade-in"></div>
+    </div>
+
+    <!-- Sliders / Controles -->
+    <div class="bg-white rounded-xl shadow p-4">
+      <h3 class="font-bold text-slate-800 mb-3">⚙️ Parámetros técnicos</h3>
+      <div id="controlesParametros" class="space-y-4"></div>
+    </div>
+
+    <!-- Cadena de accesibilidad -->
+    <div class="bg-white rounded-xl shadow p-4">
+      <h3 class="font-bold text-slate-800 mb-3">🔗 Cadena de Accesibilidad</h3>
+      <p class="text-xs text-slate-500 mb-3">Si un eslabón falla, todo el itinerario se rompe</p>
+      <div id="cadenaAccesibilidad" class="flex items-center gap-2 overflow-x-auto pb-2"></div>
+    </div>
+  </main>
+
+  <!-- COLUMNA DERECHA: AUDITORÍA -->
+  <aside class="lg:col-span-3 bg-white rounded-xl shadow p-4 h-fit">
+    <h3 class="font-bold text-slate-800 mb-3">📊 Índice de Accesibilidad</h3>
+    
+    <!-- Gauge circular -->
+    <div class="flex items-center justify-center mb-4">
+      <div class="relative w-32 h-32">
+        <svg viewBox="0 0 100 100" class="transform -rotate-90">
+          <circle cx="50" cy="50" r="40" fill="none" stroke="#e2e8f0" stroke-width="10"/>
+          <circle id="gaugeCircle" cx="50" cy="50" r="40" fill="none" stroke="#22c55e" stroke-width="10"
+                  stroke-dasharray="0 251" stroke-linecap="round" class="gauge-circle"/>
+        </svg>
+        <div class="absolute inset-0 flex items-center justify-center font-bold text-3xl" id="gaugeNumero">0</div>
+      </div>
+    </div>
+    
+    <div class="text-center mb-4">
+      <div class="font-bold text-lg" id="nivelAccesibilidad">Sin datos</div>
+      <div class="text-xs text-slate-500" id="contadorEvaluaciones">0 elementos evaluados</div>
+    </div>
+
+    <!-- Resumen por estados -->
+    <div class="grid grid-cols-3 gap-2 mb-4 text-center">
+      <div class="bg-green-50 rounded p-2">
+        <div class="text-2xl font-bold text-green-600" id="contadorVerde">0</div>
+        <div class="text-xs text-green-700">Conforme</div>
+      </div>
+      <div class="bg-yellow-50 rounded p-2">
+        <div class="text-2xl font-bold text-yellow-600" id="contadorAmarillo">0</div>
+        <div class="text-xs text-yellow-700">Aviso</div>
+      </div>
+      <div class="bg-red-50 rounded p-2">
+        <div class="text-2xl font-bold text-red-600" id="contadorRojo">0</div>
+        <div class="text-xs text-red-700">No conf.</div>
+      </div>
+    </div>
+
+    <!-- Recomendaciones -->
+    <div class="border-t pt-3">
+      <h4 class="font-semibold text-sm mb-2">🎯 Acciones prioritarias:</h4>
+      <ul id="listaRecomendaciones" class="text-sm space-y-1 text-slate-700"></ul>
+    </div>
+
+    <!-- Botones de acción -->
+    <div class="flex gap-2 mt-4">
+      <button onclick="exportarPDF()" class="flex-1 bg-blue-600 text-white py-2 rounded-lg text-sm hover:bg-blue-700 font-semibold">
+        📄 PDF Oficial
+      </button>
+      <button onclick="guardarProyecto()" class="flex-1 bg-slate-200 text-slate-800 py-2 rounded-lg text-sm hover:bg-slate-300 font-semibold">
+        💾 Guardar
+      </button>
+    </div>
+    <button onclick="cargarProyectos()" class="w-full mt-2 bg-slate-100 text-slate-700 py-2 rounded-lg text-sm hover:bg-slate-200">
+      📂 Mis proyectos guardados
+    </button>
+  </aside>
+</div>
+
+<!-- ============================================ -->
+<!-- FOOTER -->
+<!-- ============================================ -->
+<footer class="max-w-7xl mx-auto p-4 mt-8">
+  <div class="bg-slate-800 text-slate-300 rounded-xl p-4 text-xs">
+    <p><strong>⚠️ Aviso legal:</strong> Simulación orientativa basada en el CTE DB-SUA, RD 505/2007 y UNE 170001:2023. 
+    No sustituye la verificación profesional ni la normativa autonómica aplicable. Para informes con validez jurídica, 
+    consulte a un técnico competente en accesibilidad universal.</p>
+    <p class="mt-2 text-slate-400">Barreras Zero v2.0 · Normativa Española · Última actualización: Diciembre 2026</p>
+  </div>
+</footer>
+
+<!-- ============================================ -->
+<!-- MODAL PROYECTOS -->
+<!-- ============================================ -->
+<div id="modalProyectos" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+  <div class="bg-white rounded-xl p-6 max-w-md w-full max-h-[80vh] overflow-y-auto">
+    <div class="flex justify-between items-center mb-4">
+      <h3 class="text-lg font-bold">📂 Proyectos guardados</h3>
+      <button onclick="cerrarModal()" class="text-slate-500 hover:text-slate-800 text-2xl">&times;</button>
+    </div>
+    <div id="listaProyectos" class="space-y-2"></div>
+  </div>
+</div>
+
+<script>
+// ============================================
+// DATOS DE CRITERIOS (CTE DB-SUA)
+// ============================================
+const criterios = {
+  comun: {
+    rampa: {
+      nombre: "🛤️ Rampa",
+      icono: "🛤️",
+      parametros: [
+        { id: "pendiente", label: "Pendiente (1:X)", unidad: "ratio", min: 8, max: 20, step: 1, default: 12,
+          nota: "CTE DB-SUA 4.1.2: máxima 1:12 en interiores. Exteriores: 1:10 si <3m, 1:12 si <6m, 1:8 si <0.5m",
+          articulo: "Art. 4.1.2.2: Pendiente máxima del 12% en tramos de hasta 3m. Requiere descansos cada 9m.",
+          reglas: { verde: {min:12,max:99}, amarillo: {min:10,max:11}, rojo: {min:1,max:9} }},
+        { id: "ancho", label: "Ancho libre", unidad: "cm", min: 80, max: 200, step: 5, default: 120,
+          nota: "CTE DB-SUA 4.1.2: mínimo 120 cm en uso público, 100 cm en viviendas",
+          articulo: "Art. 4.1.2.3: Ancho mínimo 1,20 m en edificios de uso público.",
+          reglas: { verde: {min:120,max:999}, amarillo: {min:100,max:119}, rojo: {min:0,max:99} }},
+        { id: "pasamanos", label: "Pasamanos", tipo: "select",
+          opciones: [
+            {valor:"doble", label:"Doble altura 75+95 cm", estado:"verde"},
+            {valor:"simple", label:"Simple a 95 cm", estado:"amarillo"},
+            {valor:"ninguno", label:"Sin pasamanos", estado:"rojo"}
+          ],
+          nota: "CTE DB-SUA 4.1.2: pasamanos continuo en ambos lados, 90-110 cm, sobresale 30 cm al inicio y final",
+          articulo: "Art. 4.1.2.4: Pasamanos continuo a 90-110 cm en ambos lados." },
+        { id: "descanso", label: "Descanso intermedio", unidad: "m", min: 0, max: 15, step: 0.5, default: 9,
+          nota: "CTE DB-SUA: obligatorio cada 9 m de longitud, dimensión mínima 150×150 cm",
+          articulo: "Art. 4.1.2.5: Descansos cada 9 m de longitud horizontal.",
+          reglas: { verde: {min:0,max:9}, amarillo: {min:9.1,max:12}, rojo: {min:12.1,max:99} }}
+      ]
+    },
+    puerta: {
+      nombre: "🚪 Puerta",
+      icono: "🚪",
+      parametros: [
+        { id: "ancho_libre", label: "Ancho libre", unidad: "cm", min: 70, max: 150, step: 5, default: 90,
+          nota: "CTE DB-SUA 4.2.1: mínimo 80 cm uso público, 90 cm puertas principales vivienda",
+          articulo: "Art. 4.2.1.2: Ancho libre mínimo 0,80 m. Se mide con puerta abierta 90°.",
+          reglas: { verde: {min:90,max:999}, amarillo: {min:80,max:89}, rojo: {min:0,max:79} }},
+        { id: "fuerza", label: "Fuerza apertura", unidad: "N", min: 10, max: 50, step: 1, default: 25,
+          nota: "UNE 170001: máximo 25 N en puerta principal, 30 N en interiores",
+          articulo: "Art. 4.2.1.4: Fuerza de apertura máxima 25 N (2,5 kg).",
+          reglas: { verde: {min:0,max:25}, amarillo: {min:26,max:35}, rojo: {min:36,max:999} }},
+        { id: "manija", label: "Tipo de manija", tipo: "select",
+          opciones: [
+            {valor:"palanca", label:"Palanca", estado:"verde"},
+            {valor:"pulsador", label:"Automática", estado:"verde"},
+            {valor:"perilla", label:"Perilla redonda", estado:"rojo"}
+          ],
+          nota: "UNE 170001: manijas de palanca o pulsador. Perillas inaccesibles para artritis",
+          articulo: "Art. 4.2.1.4: Manijas de fácil manipulación, preferentemente de palanca." },
+        { id: "maniobra", label: "Espacio maniobra lateral", unidad: "cm", min: 30, max: 80, step: 5, default: 60,
+          nota: "CTE DB-SUA: mínimo 60 cm al lado de bisagra, 45 cm si corredera",
+          articulo: "Art. 4.2.1.3: Espacio de maniobra lateral mínimo 0,60 m.",
+          reglas: { verde: {min:60,max:999}, amarillo: {min:45,max:59}, rojo: {min:0,max:44} }}
+      ]
+    },
+    ascensor: {
+      nombre: "🛗 Ascensor",
+      icono: "🛗",
+      parametros: [
+        { id: "cabina", label: "Dimensiones cabina", tipo: "select",
+          opciones: [
+            {valor:"110x140", label:"110 × 140 cm (giro completo)", estado:"verde"},
+            {valor:"100x125", label:"100 × 125 cm (limitado)", estado:"amarillo"},
+            {valor:"menor", label:"Menor", estado:"rojo"}
+          ],
+          nota: "CTE DB-SUA 4.3.2: cabina mínima 110 × 140 cm en edificios nuevos",
+          articulo: "Art. 4.3.2.1: Cabina mínima 1,10 × 1,40 m." },
+        { id: "puerta_asc", label: "Ancho puerta cabina", unidad: "cm", min: 70, max: 120, step: 5, default: 80,
+          nota: "CTE DB-SUA: mínimo 80 cm de ancho libre",
+          articulo: "Art. 4.3.2.2: Puerta de cabina con ancho libre mínimo 0,80 m.",
+          reglas: { verde: {min:80,max:999}, amarillo: {min:70,max:79}, rojo: {min:0,max:69} }},
+        { id: "botonera", label: "Altura botonera", unidad: "cm", min: 70, max: 150, step: 5, default: 105,
+          nota: "CTE DB-SUA 4.3.3: botones entre 80 y 120 cm, con Braille y contraste",
+          articulo: "Art. 4.3.3.2: Botonera entre 0,80 y 1,20 m con relieve Braille.",
+          reglas: { verde: {min:80,max:120}, amarillo: {min:70,max:130}, rojo: {min:0,max:69,min2:131,max2:999} }},
+        { id: "senalizacion", label: "Señalización", tipo: "select",
+          opciones: [
+            {valor:"completa", label:"Visual + acústica de llegada", estado:"verde"},
+            {valor:"visual", label:"Solo visual de planta", estado:"amarillo"},
+            {valor:"ninguna", label:"Sin señalización", estado:"rojo"}
+          ],
+          nota: "CTE DB-SUA 4.3.3: obligatorio indicador visual y aviso acústico",
+          articulo: "Art. 4.3.3.3: Indicador visual de planta y aviso acústico de llegada." }
+      ]
+    },
+    itinerario: {
+      nombre: "🔄 Itinerario",
+      icono: "🔄",
+      parametros: [
+        { id: "ancho_pasillo", label: "Ancho pasillo", unidad: "cm", min: 80, max: 200, step: 5, default: 120,
+          nota: "CTE DB-SUA 4.1.1: mínimo 120 cm uso público, 100 cm viviendas",
+          articulo: "Art. 4.1.1: Ancho mínimo libre 1,20 m en itinerarios de uso público.",
+          reglas: { verde: {min:120,max:999}, amarillo: {min:100,max:119}, rojo: {min:0,max:99} }},
+        { id: "giro", label: "Espacio de giro", unidad: "cm", min: 100, max: 200, step: 5, default: 150,
+          nota: "CTE DB-SUA 4.1.1: círculo de giro 150 cm de diámetro",
+          articulo: "Art. 4.1.1: Espacio de giro de 1,50 m de diámetro.",
+          reglas: { verde: {min:150,max:999}, amarillo: {min:120,max:149}, rojo: {min:0,max:119} }},
+        { id: "suelo", label: "Pavimento", tipo: "select",
+          opciones: [
+            {valor:"antideslizante", label:"Antideslizante R11 o superior", estado:"verde"},
+            {valor:"liso", label:"Liso no resbaladizo", estado:"amarillo"},
+            {valor:"resbaladizo", label:"Resbaladizo o irregular", estado:"rojo"}
+          ],
+          nota: "CTE DB-SUA 4.1.1: antideslizante clase 3 en zonas húmedas. Sin desniveles >0.5 cm",
+          articulo: "Art. 4.1.1: Pavimento antideslizante. Desniveles ≤0,5 cm biselados." }
+      ]
+    }
+  },
+  residencial: {
+    aseo: {
+      nombre: "🚿 Aseo accesible",
+      icono: "🚿",
+      parametros: [
+        { id: "espacio_giro", label: "Espacio giro libre", unidad: "cm", min: 100, max: 200, step: 5, default: 150,
+          nota: "RD 505/2007: círculo de giro 150 cm dentro del aseo",
+          articulo: "Art. 5.2: Espacio de giro de 1,50 m de diámetro libre de obstáculos.",
+          reglas: { verde: {min:150,max:999}, amarillo: {min:120,max:149}, rojo: {min:0,max:119} }},
+        { id: "inodoro_lateral", label: "Espacio lateral inodoro", unidad: "cm", min: 50, max: 100, step: 5, default: 80,
+          nota: "CTE DB-SUA 4.5.2: mínimo 80 cm para transferencia desde silla",
+          articulo: "Art. 4.5.2.2: Espacio libre lateral mínimo 0,80 m junto al inodoro.",
+          reglas: { verde: {min:80,max:999}, amarillo: {min:60,max:79}, rojo: {min:0,max:59} }},
+        { id: "barras", label: "Barras de apoyo", tipo: "select",
+          opciones: [
+            {valor:"lateral_abatible", label:"Lateral abatible + fija opuesta", estado:"verde"},
+            {valor:"solo_fijas", label:"Solo fijas en ambas paredes", estado:"amarillo"},
+            {valor:"ninguna", label:"Sin barras", estado:"rojo"}
+          ],
+          nota: "CTE DB-SUA 4.5.2: Ø3-4 cm, separadas 4-5 cm de pared, altura 70-80 cm",
+          articulo: "Art. 4.5.2.4: Barras Ø 3-4 cm, separadas 4-5 cm, altura 70-80 cm." },
+        { id: "lavabo", label: "Lavabo", tipo: "select",
+          opciones: [
+            {valor:"suspendido", label:"Suspendido (espacio rodillas)", estado:"verde"},
+            {valor:"pedestal", label:"Con pedestal", estado:"rojo"}
+          ],
+          nota: "CTE DB-SUA 4.5.2: suspendido a 80 cm, espacio inferior 70×60×50 cm",
+          articulo: "Art. 4.5.2.3: Lavabo suspendido con espacio libre inferior." }
+      ]
+    },
+    cocina: {
+      nombre: "🍳 Cocina adaptable",
+      icono: "🍳",
+      parametros: [
+        { id: "encimera", label: "Altura encimera", unidad: "cm", min: 70, max: 100, step: 1, default: 85,
+          nota: "UNE 170001: altura máxima 85 cm desde silla de ruedas",
+          articulo: "Art. 4.6.2: Encimera a altura máxima 0,85 m.",
+          reglas: { verde: {min:0,max:85}, amarillo: {min:86,max:90}, rojo: {min:91,max:999} }},
+        { id: "espacio", label: "Espacio inferior", unidad: "cm", min: 40, max: 80, step: 1, default: 70,
+          nota: "CTE DB-SUA 4.6: bajo fregadero y placa, 70 alto × 60 ancho × 50 fondo",
+          articulo: "Art. 4.6.3: Espacio libre inferior 0,70 m alto × 0,60 m ancho × 0,50 m fondo.",
+          reglas: { verde: {min:70,max:999}, amarillo: {min:60,max:69}, rojo: {min:0,max:59} }},
+        { id: "giro_cocina", label: "Espacio giro cocina", unidad: "cm", min: 100, max: 200, step: 5, default: 150,
+          nota: "CTE DB-SUA 4.6: círculo de giro 150 cm en centro de cocina",
+          articulo: "Art. 4.6.1: Espacio de giro de 1,50 m de diámetro.",
+          reglas: { verde: {min:150,max:999}, amarillo: {min:120,max:149}, rojo: {min:0,max:119} }}
+      ]
+    },
+    dormitorio: {
+      nombre: "🛏️ Dormitorio",
+      icono: "🛏️",
+      parametros: [
+        { id: "ancho_puerta", label: "Ancho puerta dormitorio", unidad: "cm", min: 70, max: 120, step: 5, default: 90,
+          nota: "CTE DB-SUA 4.7: mínimo 80 cm, recomendado 90 cm",
+          articulo: "Art. 4.7.1: Puerta de dormitorio con ancho libre mínimo 0,80 m.",
+          reglas: { verde: {min:90,max:999}, amarillo: {min:80,max:89}, rojo: {min:0,max:79} }},
+        { id: "espacio_cama", label: "Espacio lateral cama", unidad: "cm", min: 60, max: 120, step: 5, default: 90,
+          nota: "UNE 170001: mínimo 90 cm para transferencia desde silla",
+          articulo: "Art. 4.7.2: Espacio libre lateral mínimo 0,90 m junto a la cama.",
+          reglas: { verde: {min:90,max:999}, amarillo: {min:70,max:89}, rojo: {min:0,max:69} }}
+      ]
+    }
+  },
+  deportivo: {
+    graderia: {
+      nombre: "👀 Gradería",
+      icono: "👀",
+      parametros: [
+        { id: "espacio", label: "Espacio silla ruedas", tipo: "select",
+          opciones: [
+            {valor:"90x140", label:"90 × 140 cm (con acompañante)", estado:"verde"},
+            {valor:"90x90", label:"90 × 90 cm (solo silla)", estado:"amarillo"},
+            {valor:"menor", label:"Menor", estado:"rojo"}
+          ],
+          nota: "RD 505/2007: 90×140 cm con acompañante. Mínimo 1% del aforo",
+          articulo: "Art. 5.2: Espacios de 0,90 × 1,40 m. Mínimo 1% del aforo." },
+        { id: "integracion", label: "Integración", tipo: "select",
+          opciones: [
+            {valor:"distribuido", label:"Distribuidos en varias alturas", estado:"verde"},
+            {valor:"zona_unica", label:"Todos en zona única", estado:"amarillo"},
+            {valor:"aislado", label:"Aislados/segregados", estado:"rojo"}
+          ],
+          nota: "RD 505/2007: integrados con espectadores, no segregados",
+          articulo: "Art. 5.2: Distribuidos e integrados con el resto de espectadores." },
+        { id: "linea_vision", label: "Línea de visión", tipo: "select",
+          opciones: [
+            {valor:"despejada", label:"Despejada (escalón <15 cm)", estado:"verde"},
+            {valor:"parcial", label:"Parcial (barrera <30 cm)", estado:"amarillo"},
+            {valor:"obstruida", label:"Obstruida", estado:"rojo"}
+          ],
+          nota: "RD 505/2007: barrera visual máxima 30 cm",
+          articulo: "Art. 5.2: Barrera visual máxima 0,30 m." }
+      ]
+    },
+    vestuario: {
+      nombre: "👕 Vestuario",
+      icono: "👕",
+      parametros: [
+        { id: "banco", label: "Espacio lateral banco", unidad: "cm", min: 50, max: 120, step: 5, default: 80,
+          nota: "CTE DB-SUA 4.9: banco 45-50 cm altura, 80 cm espacio lateral",
+          articulo: "Art. 4.9.2: Banco con espacio lateral libre mínimo 0,80 m.",
+          reglas: { verde: {min:80,max:999}, amarillo: {min:60,max:79}, rojo: {min:0,max:59} }},
+        { id: "taquillas", label: "Altura taquillas", unidad: "cm", min: 60, max: 180, step: 5, default: 105,
+          nota: "UNE 170001: 5% taquillas entre 90-120 cm",
+          articulo: "Art. 4.9.3: Mínimo 5% taquillas accesibles a altura 0,90-1,20 m.",
+          reglas: { verde: {min:90,max:120}, amarillo: {min:80,max:130}, rojo: {min:0,max:79,min2:131,max2:999} }},
+        { id: "ducha", label: "Ducha vestuario", tipo: "select",
+          opciones: [
+            {valor:"sin_barrera", label:"A nivel de suelo", estado:"verde"},
+            {valor:"plato_bajo", label:"Plato bajo (<2 cm)", estado:"amarillo"},
+            {valor:"plato_alto", label:"Plato alto/escalón", estado:"rojo"}
+          ],
+          nota: "CTE DB-SUA 4.9: ducha sin barreras, asiento abatible, barras, suelo R11",
+          articulo: "Art. 4.9.4: Ducha accesible sin barreras con asiento y barras." }
+      ]
+    },
+    piscina: {
+      nombre: "🏊 Piscina",
+      icono: "🏊",
+      parametros: [
+        { id: "acceso", label: "Acceso al agua", tipo: "select",
+          opciones: [
+            {valor:"cero", label:"Profundidad cero", estado:"verde"},
+            {valor:"grua", label:"Grúa elevadora", estado:"verde"},
+            {valor:"rampa", label:"Rampa 1:12 doble pasamanos", estado:"verde"},
+            {valor:"escalera", label:"Solo escalera", estado:"rojo"}
+          ],
+          nota: "UNE 170001: al menos un acceso accesible obligatorio",
+          articulo: "Art. 8.3: Al menos un acceso accesible a la piscina." },
+        { id: "silla_acuatica", label: "Silla acuática", tipo: "select",
+          opciones: [
+            {valor:"disponible", label:"Disponible en buen estado", estado:"verde"},
+            {valor:"bajo_demanda", label:"Bajo demanda", estado:"amarillo"},
+            {valor:"no", label:"No disponible", estado:"rojo"}
+          ],
+          nota: "UNE 170001: recomendable silla de ruedas acuática",
+          articulo: "Art. 8.4: Recomendable disponer de silla acuática." }
+      ]
+    },
+    aparcamiento: {
+      nombre: "🅿️ Aparcamiento",
+      icono: "🅿️",
+      parametros: [
+        { id: "plazas", label: "Plazas PMR", unidad: "%", min: 0, max: 10, step: 0.5, default: 4,
+          nota: "CTE DB-SUA 4.11: mínimo 1 por cada 33 (≈3%) uso público",
+          articulo: "Art. 4.11.2: Mínimo 1 plaza por cada 33 (3%).",
+          reglas: { verde: {min:3,max:999}, amarillo: {min:1,max:2.9}, rojo: {min:0,max:0.9} }},
+        { id: "dimensiones", label: "Dimensiones plaza", tipo: "select",
+          opciones: [
+            {valor:"350x500", label:"350 × 500 cm (franja 150 cm)", estado:"verde"},
+            {valor:"350x450", label:"350 × 450 cm (franja 100 cm)", estado:"amarillo"},
+            {valor:"menor", label:"Menor", estado:"rojo"}
+          ],
+          nota: "CTE DB-SUA 4.11: plaza 350×500 cm con franja lateral 150 cm",
+          articulo: "Art. 4.11.3: Plaza de 3,50 × 5,00 m con franja lateral de 1,50 m." },
+        { id: "itinerario", label: "Itinerario accesible", tipo: "select",
+          opciones: [
+            {valor:"si", label:"Itinerario accesible hasta edificio", estado:"verde"},
+            {valor:"parcial", label:"Con barreras menores", estado:"amarillo"},
+            {valor:"no", label:"Sin itinerario accesible", estado:"rojo"}
+          ],
+          nota: "CTE DB-SUA 4.11: conexión accesible con entrada principal",
+          articulo: "Art. 4.11.4: Conectadas mediante itinerario accesible." }
+      ]
+    }
+  },
+  cultural: {
+    exhibicion: {
+      nombre: "🖼️ Exhibición",
+      icono: "🖼️",
+      parametros: [
+        { id: "altura", label: "Altura vitrina", unidad: "cm", min: 80, max: 180, step: 5, default: 110,
+          nota: "UNE 170001: máximo 120 cm para accesibilidad desde silla",
+          articulo: "Art. 7.2: Elementos táctiles a altura máxima 1,20 m.",
+          reglas: { verde: {min:0,max:120}, amarillo: {min:121,max:135}, rojo: {min:136,max:999} }},
+        { id: "aproximacion", label: "Espacio aproximación", unidad: "cm", min: 60, max: 150, step: 5, default: 120,
+          nota: "CTE DB-SUA: mínimo 90×120 cm libres frente a vitrina",
+          articulo: "Art. 4.1.1: Espacio aproximación 0,90 × 1,20 m.",
+          reglas: { verde: {min:120,max:999}, amarillo: {min:90,max:119}, rojo: {min:0,max:89} }},
+        { id: "contraste", label: "Contraste cromático", tipo: "select",
+          opciones: [
+            {valor:"alto", label:"Ratio ≥ 4.5:1 (texto) / ≥ 3:1 (elementos)", estado:"verde"},
+            {valor:"medio", label:"Ratio 3:1 - 4.5:1", estado:"amarillo"},
+            {valor:"bajo", label:"Ratio < 3:1", estado:"rojo"}
+          ],
+          nota: "UNE 170001: contraste mínimo 3:1 elementos, 4.5:1 texto",
+          articulo: "Art. 7.3: Contraste mínimo 3:1 elementos, 4.5:1 texto." }
+      ]
+    },
+    senalizacion: {
+      nombre: "🔊 Señalización",
+      icono: "🔊",
+      parametros: [
+        { id: "mapa_tactil", label: "Mapa táctil", tipo: "select",
+          opciones: [
+            {valor:"disponible", label:"Disponible 90-110 cm con Braille", estado:"verde"},
+            {valor:"altura_inadecuada", label:"Disponible altura incorrecta", estado:"amarillo"},
+            {valor:"no", label:"No disponible", estado:"rojo"}
+          ],
+          nota: "UNE 170001: mapa táctil en entrada, 90-110 cm, con Braille",
+          articulo: "Art. 7.4: Mapa táctil en entrada a 0,90-1,10 m con Braille." },
+        { id: "bucle", label: "Bucle magnético", tipo: "select",
+          opciones: [
+            {valor:"senalizado", label:"Sí, señalizado con pictograma", estado:"verde"},
+            {valor:"no_senalizado", label:"Sí, sin señalizar", estado:"amarillo"},
+            {valor:"no", label:"No disponible", estado:"rojo"}
+          ],
+          nota: "UNE 170001: bucle en mostradores, señalizado con pictograma internacional",
+          articulo: "Art. 7.5: Bucle magnético señalizado en mostradores." },
+        { id: "lse", label: "Lengua de Signos (LSE)", tipo: "select",
+          opciones: [
+            {valor:"video", label:"Vídeos con intérprete/avatar", estado:"verde"},
+            {valor:"pictogramas", label:"Pictogramas y apoyo visual", estado:"amarillo"},
+            {valor:"no", label:"No disponible", estado:"rojo"}
+          ],
+          nota: "Ley 27/2007: administraciones deben garantizar accesibilidad en LSE",
+          articulo: "Ley 27/2007 LSE: accesibilidad en Lengua de Signos Española." }
+      ]
+    },
+    espectaculos: {
+      nombre: "🎭 Espectáculos",
+      icono: "🎭",
+      parametros: [
+        { id: "plazas", label: "Plazas PMR", unidad: "%", min: 0, max: 10, step: 0.5, default: 1,
+          nota: "RD 505/2007: mínimo 1% del aforo (mínimo 2 plazas)",
+          articulo: "Art. 5.2: Mínimo 1% del aforo para PMR (mínimo 2).",
+          reglas: { verde: {min:1,max:999}, amarillo: {min:0.5,max:0.9}, rojo: {min:0,max:0.4} }},
+        { id: "subtitulos", label: "Sesiones subtituladas", tipo: "select",
+          opciones: [
+            {valor:"regulares", label:"Regularmente (mín. 1/semana)", estado:"verde"},
+            {valor:"ocasionales", label:"Ocasionalmente", estado:"amarillo"},
+            {valor:"no", label:"No hay", estado:"rojo"}
+          ],
+          nota: "Ley 27/2007: obligatorio subtitulado para personas sordas",
+          articulo: "Ley 27/2007: subtitulado obligatorio en espectáculos." },
+        { id: "audiodescripcion", label: "Audiodescripción", tipo: "select",
+          opciones: [
+            {valor:"regulares", label:"Sesiones regulares", estado:"verde"},
+            {valor:"ocasionales", label:"Sesiones ocasionales", estado:"amarillo"},
+            {valor:"no", label:"No disponible", estado:"rojo"}
+          ],
+          nota: "Ley 27/2007: obligatoria en espectáculos en vivo y cine",
+          articulo: "Ley 27/2007: audiodescripción obligatoria." }
+      ]
+    },
+    mostrador: {
+      nombre: "🎟️ Mostrador",
+      icono: "🎟️",
+      parametros: [
+        { id: "altura", label: "Altura mostrador", unidad: "cm", min: 60, max: 120, step: 5, default: 80,
+          nota: "CTE DB-SUA 4.12: máximo 80 cm, recomendado doble altura 80/110",
+          articulo: "Art. 4.12.2: Altura máxima 0,80 m para atención desde silla.",
+          reglas: { verde: {min:0,max:80}, amarillo: {min:81,max:90}, rojo: {min:91,max:999} }},
+        { id: "aproximacion", label: "Espacio aproximación", unidad: "cm", min: 60, max: 150, step: 5, default: 120,
+          nota: "CTE DB-SUA 4.12: espacio libre 90×120 cm frontal",
+          articulo: "Art. 4.12.3: Espacio libre 0,90 × 1,20 m.",
+          reglas: { verde: {min:120,max:999}, amarillo: {min:90,max:119}, rojo: {min:0,max:89} }},
+        { id: "doble_altura", label: "Doble altura", tipo: "select",
+          opciones: [
+            {valor:"si", label:"Zona baja 80 cm + alta 110 cm", estado:"verde"},
+            {valor:"solo_bajo", label:"Solo zona baja 80 cm", estado:"amarillo"},
+            {valor:"solo_alto", label:"Solo zona alta 110 cm", estado:"rojo"}
+          ],
+          nota: "UNE 170001: doble altura para atender de pie y en silla",
+          articulo: "Art. 4.12.2: Recomendable doble altura 0,80 m y 1,10 m." }
+      ]
+    }
+  }
+};
+
+// ============================================
+// MODIFICACIONES POR CCAA
+// ============================================
+const modificacionesCCAA = {
+  paisvasco: {
+    nombre: "País Vasco",
+    normativa: "Decreto 68/2000 + CTE DB-SUA",
+    descripcion: "Normativa más exigente: anchos mayores, antideslizante R12 obligatorio en exteriores",
+    cambios: {
+      "comun.rampa.ancho": { reglas: {verde:{min:180,max:999}, amarillo:{min:150,max:179}, rojo:{min:0,max:149}},
+        nota: "Decreto 68/2000 Art.14: ancho mínimo 180 cm en rampas de uso público",
+        articulo: "Art. 14.2: Ancho mínimo 1,80 m en rampas de acceso a edificios públicos." },
+      "comun.rampa.pendiente": { reglas: {verde:{min:14,max:99}, amarillo:{min:12,max:13}, rojo:{min:1,max:11}},
+        nota: "Decreto 68/2000: se recomienda 1:14 en rampas exteriores por alta pluviosidad",
+        articulo: "Art. 14.3: Pendiente recomendada 8% (1:12.5) en exteriores." },
+      "comun.itinerario.ancho_pasillo": { reglas: {verde:{min:180,max:999}, amarillo:{min:150,max:179}, rojo:{min:0,max:149}},
+        nota: "Decreto 68/2000 Art.10: ancho mínimo 180 cm en itinerarios públicos",
+        articulo: "Art. 10.2: Ancho mínimo 1,80 m en itinerarios accesibles." },
+      "comun.puerta.ancho_libre": { reglas: {verde:{min:100,max:999}, amarillo:{min:90,max:99}, rojo:{min:0,max:89}},
+        nota: "Decreto 68/2000 Art.16: ancho mínimo 100 cm puertas principales",
+        articulo: "Art. 16.2: Ancho libre mínimo 1,00 m." },
+      "deportivo.aparcamiento.plazas": { reglas: {verde:{min:4,max:999}, amarillo:{min:3,max:3.9}, rojo:{min:0,max:2.9}},
+        nota: "Decreto 68/2000: mínimo 4% plazas PMR",
+        articulo: "Art. 30.2: Mínimo 4% del total." }
+    }
+  },
+  navarra: {
+    nombre: "Navarra",
+    normativa: "Ley Foral 20/1997 + Decreto Foral 30/2002",
+    descripcion: "Requisitos para zonas rurales y topografía difícil: descansos cada 5m",
+    cambios: {
+      "comun.rampa.descanso": { reglas: {verde:{min:0,max:5}, amarillo:{min:5.1,max:9}, rojo:{min:9.1,max:99}},
+        nota: "Decreto Foral 30/2002 Art.14: descansos cada 5 m en rampas",
+        articulo: "Art. 14.4: Descansos cada 5 m de longitud horizontal." },
+      "comun.itinerario.ancho_pasillo": { reglas: {verde:{min:150,max:999}, amarillo:{min:120,max:149}, rojo:{min:0,max:119}},
+        nota: "Decreto Foral 30/2002 Art.10: ancho mínimo 150 cm",
+        articulo: "Art. 10.2: Ancho mínimo 1,50 m." },
+      "cultural.espectaculos.plazas": { reglas: {verde:{min:2,max:999}, amarillo:{min:1,max:1.9}, rojo:{min:0,max:0.9}},
+        nota: "Decreto Foral 30/2002: mínimo 2% aforo PMR",
+        articulo: "Art. 28.2: Mínimo 2% del aforo." }
+    }
+  },
+  cantabria: {
+    nombre: "Cantabria",
+    normativa: "Decreto 53/2002 + CTE DB-SUA",
+    descripcion: "Clima oceánico: antideslizante R12 obligatorio, pasamanos anti-hielo recomendados",
+    cambios: {
+      "comun.rampa.ancho": { reglas: {verde:{min:150,max:999}, amarillo:{min:120,max:149}, rojo:{min:0,max:119}},
+        nota: "Decreto 53/2002 Art.13: ancho mínimo 150 cm en rampas",
+        articulo: "Art. 13.2: Ancho mínimo 1,50 m." },
+      "deportivo.aparcamiento.plazas": { reglas: {verde:{min:4,max:999}, amarillo:{min:3,max:3.9}, rojo:{min:0,max:2.9}},
+        nota: "Decreto 53/2002: mínimo 4% plazas PMR",
+        articulo: "Art. 25.2: Mínimo 4% del total." }
+    }
+  },
+  asturias: {
+    nombre: "Asturias",
+    normativa: "Decreto 72/2006 + CTE DB-SUA",
+    descripcion: "Topografía accidentada: admite 1:10 con descansos cada 6m en terrenos difíciles",
+    cambios: {
+      "comun.rampa.descanso": { reglas: {verde:{min:0,max:6}, amarillo:{min:6.1,max:9}, rojo:{min:9.1,max:99}},
+        nota: "Decreto 72/2006 Art.14: descansos cada 6 m en rampas exteriores",
+        articulo: "Art. 14.4: Descansos cada 6 m en exteriores." }
+    }
+  },
+  galicia: {
+    nombre: "Galicia",
+    normativa: "Decreto 195/2001 + CTE DB-SUA",
+    descripcion: "Alta pluviosidad + envejecimiento: R12 obligatorio, pasamanos triple recomendados",
+    cambios: {
+      "comun.rampa.ancho": { reglas: {verde:{min:150,max:999}, amarillo:{min:120,max:149}, rojo:{min:0,max:119}},
+        nota: "Decreto 195/2001 Art.15: ancho mínimo 150 cm",
+        articulo: "Art. 15.2: Ancho mínimo 1,50 m." }
+    }
+  },
+  andalucia: {
+    nombre: "Andalucía",
+    normativa: "Decreto 293/2009 + CTE DB-SUA",
+    descripcion: "Anchos más exigentes: rampa 150 cm, puerta 100 cm",
+    cambios: {
+      "comun.rampa.ancho": { reglas: {verde:{min:150,max:999}, amarillo:{min:120,max:149}, rojo:{min:0,max:119}},
+        nota: "Decreto 293/2009 Art.18: ancho mínimo 150 cm en rampas",
+        articulo: "Art. 18.2: Ancho mínimo 1,50 m." },
+      "comun.puerta.ancho_libre": { reglas: {verde:{min:100,max:999}, amarillo:{min:90,max:99}, rojo:{min:0,max:89}},
+        nota: "Decreto 293/2009 Art.20: ancho mínimo 100 cm puertas principales",
+        articulo: "Art. 20.2: Ancho libre mínimo 1,00 m." }
+    }
+  },
+  cataluna: {
+    nombre: "Cataluña",
+    normativa: "Decreto 135/1995 + CTE DB-SUA",
+    descripcion: "Codi d'Accessibilitat: pendiente recomendada 1:14 en exteriores largas",
+    cambios: {
+      "comun.rampa.pendiente": { reglas: {verde:{min:14,max:99}, amarillo:{min:12,max:13}, rojo:{min:1,max:11}},
+        nota: "Codi d'Accessibilitat: se recomienda 1:14 en exteriores largas",
+        articulo: "Art. 14.2: Pendiente recomendada 7% (1:14) en exteriores >6m." },
+      "comun.rampa.ancho": { reglas: {verde:{min:150,max:999}, amarillo:{min:120,max:149}, rojo:{min:0,max:119}},
+        nota: "Codi d'Accessibilitat: ancho mínimo 150 cm en exteriores",
+        articulo: "Art. 14.3: Ancho mínimo 1,50 m." }
+    }
+  },
+  madrid: {
+    nombre: "Madrid",
+    normativa: "Decreto 138/2004 + CTE DB-SUA",
+    descripcion: "Descansos cada 8m, ancho itinerario 150 cm, 2% plazas PMR espectáculos",
+    cambios: {
+      "comun.rampa.descanso": { reglas: {verde:{min:0,max:8}, amarillo:{min:8.1,max:10}, rojo:{min:10.1,max:99}},
+        nota: "Decreto 138/2004 Art.12: descansos cada 8 m",
+        articulo: "Art. 12.3: Descansos cada 8 m." },
+      "comun.itinerario.ancho_pasillo": { reglas: {verde:{min:150,max:999}, amarillo:{min:120,max:149}, rojo:{min:0,max:119}},
+        nota: "Decreto 138/2004 Art.10: ancho mínimo 150 cm",
+        articulo: "Art. 10.2: Ancho mínimo 1,50 m." },
+      "cultural.espectaculos.plazas": { reglas: {verde:{min:2,max:999}, amarillo:{min:1,max:1.9}, rojo:{min:0,max:0.9}},
+        nota: "Decreto 138/2004: mínimo 2% aforo PMR",
+        articulo: "Art. 28.2: Mínimo 2% del aforo." }
+    }
+  },
+  valencia: {
+    nombre: "Valencia",
+    normativa: "Decreto 39/2004 + CTE DB-SUA",
+    descripcion: "Fuerza apertura 20 N, encimera 80 cm, puerta 100 cm",
+    cambios: {
+      "comun.puerta.fuerza": { reglas: {verde:{min:0,max:20}, amarillo:{min:21,max:30}, rojo:{min:31,max:999}},
+        nota: "Decreto 39/2004 Art.15: fuerza máxima 20 N",
+        articulo: "Art. 15.3: Fuerza máxima 20 N (2 kg)." },
+      "residencial.cocina.encimera": { reglas: {verde:{min:0,max:80}, amarillo:{min:81,max:85}, rojo:{min:86,max:999}},
+        nota: "Decreto 39/2004: encimera máxima 80 cm",
+        articulo: "Art. 22.2: Altura máxima 0,80 m." }
+    }
+  }
+};
+
+// ============================================
+// CADENAS DE ACCESIBILIDAD
+// ============================================
+const cadenas = {
+  residencial: [
+    {id:"acera", label:"Acera", icon:"🚶", critico:true},
+    {id:"entrada", label:"Entrada", icon:"🚪", critico:true},
+    {id:"ascensor", label:"Ascensor", icon:"🛗", critico:true},
+    {id:"pasillo", label:"Pasillo", icon:"🔄", critico:true},
+    {id:"vivienda", label:"Vivienda", icon:"🏠", critico:false}
+  ],
+  deportivo: [
+    {id:"transporte", label:"Transporte", icon:"🚌", critico:true},
+    {id:"parking", label:"Parking", icon:"🅿️", critico:true},
+    {id:"acceso", label:"Acceso", icon:"🚪", critico:true},
+    {id:"taquilla", label:"Taquilla", icon:"🎟️", critico:false},
+    {id:"graderia", label:"Gradería", icon:"👀", critico:false},
+    {id:"vestuario", label:"Vestuario", icon:"🏊", critico:false}
+  ],
+  cultural: [
+    {id:"entorno", label:"Entorno", icon:"🏙️", critico:true},
+    {id:"acceso", label:"Acceso", icon:"🏛️", critico:true},
+    {id:"itinerario", label:"Itinerario", icon:"🗺️", critico:true},
+    {id:"senalizacion", label:"Señalización", icon:"🔊", critico:false},
+    {id:"servicios", label:"Servicios", icon:"🚻", critico:false}
+  ]
+};
+
+// ============================================
+// ESTADO
+// ============================================
+let estado = {
+  tipologia: 'residencial',
+  elementoActivo: 'rampa',
+  ccaa: 'estatal',
+  modoTecnico: false,
+  valores: {}
+};
+
+// ============================================
+// FUNCIONES DE EVALUACIÓN
+// ============================================
+function enRango(valor, rango) {
+  if (!rango) return false;
+  const principal = valor >= rango.min && valor <= rango.max;
+  const secundario = rango.min2 !== undefined && valor >= rango.min2 && valor <= rango.max2;
+  return principal || secundario;
+}
+
+function getParametro(tipologia, elemento, paramId) {
+  const elem = criterios[tipologia]?.[elemento] || criterios.comun?.[elemento];
+  if (!elem) return null;
+  return elem.parametros.find(p => p.id === paramId);
+}
+
+function evaluarParametro(tipologia, elemento, paramId, valor) {
+  const param = getParametro(tipologia, elemento, paramId);
+  if (!param) return { estado: 'rojo', mensaje: 'No encontrado', articulo: '' };
+
+  let reglas = param.reglas;
+  let nota = param.nota || '';
+  let articulo = param.articulo || '';
+
+  // Buscar en común o en tipología
+  const claveComun = `comun.${elemento}.${paramId}`;
+  const claveTipologia = `${tipologia}.${elemento}.${paramId}`;
+  const mod = modificacionesCCAA[estado.ccaa]?.cambios?.[claveComun]
+           || modificacionesCCAA[estado.ccaa]?.cambios?.[claveTipologia];
+  
+  if (mod) {
+    if (mod.reglas) reglas = mod.reglas;
+    if (mod.nota) nota = mod.nota;
+    if (mod.articulo) articulo = mod.articulo;
+  }
+
+  if (param.tipo === 'select') {
+    const opcion = param.opciones.find(o => o.valor === valor);
+    return { estado: opcion?.estado || 'rojo', mensaje: nota, articulo };
+  }
+
+  const v = Number(valor);
+  if (enRango(v, reglas?.verde)) return { estado: 'verde', mensaje: nota || '✅ Conforme', articulo };
+  if (enRango(v, reglas?.amarillo)) return { estado: 'amarillo', mensaje: nota || '⚠️ Advertencia', articulo };
+  return { estado: 'rojo', mensaje: nota || '❌ No conforme', articulo };
+}
+
+function calcularIndice(evaluaciones) {
+  const verdes = evaluaciones.filter(e => e.estado === 'verde').length;
+  const amarillos = evaluaciones.filter(e => e.estado === 'amarillo').length;
+  const rojos = evaluaciones.filter(e => e.estado === 'rojo').length;
+  const total = evaluaciones.length;
+
+  const puntos = verdes * 100 + amarillos * 50;
+  const puntuacion = total > 0 ? Math.round(puntos / total) : 0;
+
+  // Barrera crítica limita puntuación
+  const hayBarreraCritica = evaluaciones.some(e => 
+    e.estado === 'rojo' && ['rampa', 'puerta', 'ascensor', 'entrada', 'acceso'].includes(e.elementoId)
+  );
+  const puntuacionFinal = hayBarreraCritica ? Math.min(puntuacion, 49) : puntuacion;
+
+  let nivel, color;
+  if (puntuacionFinal >= 90) { nivel = "Excelente · Accesible"; color = "#22c55e"; }
+  else if (puntuacionFinal >= 70) { nivel = "Bueno · Ajustes menores"; color = "#84cc16"; }
+  else if (puntuacionFinal >= 50) { nivel = "Aceptable · Requiere mejoras"; color = "#eab308"; }
+  else if (puntuacionFinal >= 30) { nivel = "Deficiente · Barreras críticas"; color = "#f97316"; }
+  else { nivel = "Inaccesible · Reforma urgente"; color = "#ef4444"; }
+
+  return { puntuacion: puntuacionFinal, nivel, color, verdes, amarillos, rojos, total, hayBarreraCritica };
+}
+
+// ============================================
+// SVGs INTERACTIVOS
+// ============================================
+function svgRampa(v) {
+  const ratio = Number(v.pendiente) || 12;
+  const ancho = Number(v.ancho) || 120;
+  const altura = 60;
+  const longitud = Math.min(400, altura * ratio);
+  const color = ratio >= 12 ? "#22c55e" : ratio >= 10 ? "#eab308" : "#ef4444";
+  const pasamanos = v.pasamanos || 'doble';
+  
+  return `<svg viewBox="0 0 500 250" class="w-full h-auto max-h-64 bg-slate-50 rounded-lg border" role="img" aria-label="Diagrama de rampa con pendiente 1:${ratio}">
+    <title>Rampa 1:${ratio} · ${ancho} cm ancho</title>
+    <line x1="20" y1="200" x2="480" y2="200" stroke="#475569" stroke-width="2"/>
+    <polygon points="40,200 ${40+longitud},${200-altura} ${40+longitud},200" fill="${color}" opacity="0.3" stroke="${color}" stroke-width="2"/>
+    ${pasamanos !== 'ninguno' ? `<line x1="40" y1="170" x2="${40+longitud}" y2="${170-altura}" stroke="#1e293b" stroke-width="3"/>` : ''}
+    ${pasamanos === 'doble' ? `<line x1="40" y1="185" x2="${40+longitud}" y2="${185-altura*0.7}" stroke="#1e293b" stroke-width="2" stroke-dasharray="4"/>` : ''}
+    <text x="250" y="30" text-anchor="middle" font-size="14" font-weight="bold" fill="#1e293b">1:${ratio} · ${ancho} cm</text>
+    <g transform="translate(${40+longitud-30},${200-altura-35})">
+      <circle cx="15" cy="5" r="5" fill="#1e293b"/>
+      <rect x="5" y="12" width="20" height="15" fill="#1e293b" rx="2"/>
+      <circle cx="5" cy="32" r="6" fill="none" stroke="#1e293b" stroke-width="2"/>
+      <circle cx="25" cy="32" r="6" fill="none" stroke="#1e293b" stroke-width="2"/>
+    </g>
+  </svg>`;
+}
+
+function svgPuerta(v) {
+  const ancho = Math.min(180, (Number(v.ancho_libre) || 90) * 1.2);
+  const color = (Number(v.ancho_libre) || 90) >= 90 ? "#22c55e" : (Number(v.ancho_libre) || 90) >= 80 ? "#eab308" : "#ef4444";
+  const manija = v.manija || 'palanca';
+  
+  return `<svg viewBox="0 0 500 280" class="w-full h-auto max-h-64 bg-slate-50 rounded-lg border" role="img" aria-label="Diagrama de puerta con ancho ${v.ancho_libre || 90} cm">
+    <title>Puerta ${v.ancho_libre || 90} cm</title>
+    <rect x="100" y="40" width="20" height="200" fill="#64748b"/>
+    <rect x="120" y="40" width="${ancho}" height="8" fill="${color}" stroke="#1e293b" stroke-width="1"/>
+    <path d="M 120 48 A ${ancho} ${ancho} 0 0 1 ${120+ancho} ${48+ancho}" fill="none" stroke="${color}" stroke-width="1.5" stroke-dasharray="4"/>
+    ${manija === 'palanca' ? `<rect x="${120+ancho-15}" y="42" width="12" height="4" fill="#1e293b" rx="1"/>` : ''}
+    ${manija === 'perilla' ? `<circle cx="${120+ancho-9}" cy="44" r="4" fill="#1e293b"/>` : ''}
+    ${manija === 'pulsador' ? `<rect x="${120+ancho-15}" y="40" width="8" height="8" fill="#22c55e" rx="1"/>` : ''}
+    <rect x="40" y="40" width="60" height="200" fill="#cbd5e1" opacity="0.4"/>
+    <text x="70" y="140" text-anchor="middle" font-size="11" fill="#475569">Maniobra</text>
+    <text x="${120+ancho/2}" y="20" text-anchor="middle" font-size="14" font-weight="bold" fill="#1e293b">${v.ancho_libre || 90} cm</text>
+  </svg>`;
+}
+
+function svgAscensor(v) {
+  const cabina = v.cabina || '110x140';
+  const dims = {
+    '110x140': {a:110, f:140, color:'#22c55e', label:'Giro 360°'},
+    '100x125': {a:100, f:125, color:'#eab308', label:'Limitado'},
+    'menor': {a:80, f:100, color:'#ef4444', label:'Insuficiente'}
+  };
+  const d = dims[cabina];
+  const esc = 0.8;
+  
+  return `<svg viewBox="0 0 500 320" class="w-full h-auto max-h-72 bg-slate-50 rounded-lg border" role="img" aria-label="Diagrama de ascensor ${d.a}x${d.f} cm">
+    <title>Ascensor ${d.a} × ${d.f} cm</title>
+    <rect x="${250-d.a*esc/2}" y="80" width="${d.a*esc}" height="${d.f*esc}" fill="none" stroke="#1e293b" stroke-width="3"/>
+    <line x1="${250-30}" y1="${80+d.f*esc}" x2="${250+30}" y2="${80+d.f*esc}" stroke="#22c55e" stroke-width="4"/>
+    <text x="250" y="${80+d.f*esc+18}" text-anchor="middle" font-size="11" fill="#475569">Puerta (80 cm)</text>
+    <circle cx="250" cy="${80+d.f*esc/2}" r="${75*esc}" fill="none" stroke="#3b82f6" stroke-width="1.5" stroke-dasharray="5"/>
+    <text x="250" y="${80+d.f*esc/2+4}" text-anchor="middle" font-size="11" fill="#3b82f6">Ø 150 cm</text>
+    <text x="250" y="60" text-anchor="middle" font-size="14" font-weight="bold" fill="#1e293b">${d.a} × ${d.f} cm · ${d.label}</text>
+  </svg>`;
+}
+
+function svgAseo(v) {
+  const giro = Number(v.espacio_giro) || 150;
+  const lateral = Number(v.inodoro_lateral) || 80;
+  const colorG = giro >= 150 ? "#22c55e" : giro >= 120 ? "#eab308" : "#ef4444";
+  const colorL = lateral >= 80 ? "#22c55e" : lateral >= 60 ? "#eab308" : "#ef4444";
+  
+  return `<svg viewBox="0 0 500 300" class="w-full h-auto max-h-72 bg-slate-50 rounded-lg border" role="img" aria-label="Diagrama de aseo accesible">
+    <title>Aseo accesible</title>
+    <rect x="50" y="40" width="400" height="10" fill="#64748b"/>
+    <rect x="50" y="250" width="400" height="10" fill="#64748b"/>
+    <!-- Inodoro -->
+    <rect x="70" y="180" width="40" height="60" fill="#e2e8f0" stroke="#1e293b" stroke-width="2"/>
+    <text x="90" y="170" text-anchor="middle" font-size="10" fill="#1e293b">Inodoro</text>
+    <!-- Espacio lateral -->
+    <rect x="110" y="180" width="${lateral*0.8}" height="60" fill="${colorL}" opacity="0.3" stroke="${colorL}" stroke-width="2" stroke-dasharray="4"/>
+    <text x="${110+lateral*0.4}" y="215" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e293b">${lateral} cm</text>
+    <!-- Barras -->
+    <line x1="110" y1="190" x2="250" y2="190" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+    <line x1="110" y1="230" x2="250" y2="230" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+    <!-- Espacio giro -->
+    <circle cx="370" cy="170" r="${Math.min(75, giro*0.5)}" fill="none" stroke="${colorG}" stroke-width="2" stroke-dasharray="5"/>
+    <text x="370" y="175" text-anchor="middle" font-size="11" fill="${colorG}">Ø ${giro} cm</text>
+    <text x="250" y="285" text-anchor="middle" font-size="11" fill="#475569">Planta de aseo accesible</text>
+  </svg>`;
+}
+
+function svgCocina(v) {
+  const encimera = Number(v.encimera) || 85;
+  const espacio = Number(v.espacio) || 70;
+  const colorE = encimera <= 85 ? "#22c55e" : encimera <= 90 ? "#eab308" : "#ef4444";
+  const colorS = espacio >= 70 ? "#22c55e" : espacio >= 60 ? "#eab308" : "#ef4444";
+  
+  return `<svg viewBox="0 0 500 300" class="w-full h-auto max-h-72 bg-slate-50 rounded-lg border" role="img" aria-label="Diagrama de cocina adaptable">
+    <title>Cocina: encimera ${encimera} cm, espacio ${espacio} cm</title>
+    <line x1="40" y1="260" x2="460" y2="260" stroke="#475569" stroke-width="2"/>
+    <rect x="150" y="${260-encimera*2}" width="200" height="${encimera*2}" fill="#f1f5f9" stroke="#1e293b" stroke-width="2"/>
+    <rect x="145" y="${260-encimera*2-5}" width="210" height="8" fill="${colorE}" stroke="#1e293b" stroke-width="1.5"/>
+    <rect x="180" y="${260-espacio*1.2}" width="140" height="${espacio*1.2}" fill="${colorS}" opacity="0.3" stroke="${colorS}" stroke-width="2" stroke-dasharray="4"/>
+    <text x="395" y="${260-encimera}" font-size="13" font-weight="bold" fill="#1e293b">${encimera} cm</text>
+    <text x="100" y="${260-espacio*0.6}" font-size="13" font-weight="bold" fill="#1e293b">${espacio} cm</text>
+    <text x="250" y="285" text-anchor="middle" font-size="11" fill="#475569">Cocina adaptable · espacio rodillas 70×60×50 cm</text>
+  </svg>`;
+}
+
+function svgGraderia(v) {
+  const espacio = v.espacio || '90x140';
+  const dims = {
+    '90x140': {color:'#22c55e', label:'Con acompañante'},
+    '90x90': {color:'#eab308', label:'Solo silla'},
+    'menor': {color:'#ef4444', label:'Insuficiente'}
+  };
+  const d = dims[espacio];
+  
+  return `<svg viewBox="0 0 500 280" class="w-full h-auto max-h-64 bg-slate-50 rounded-lg border" role="img" aria-label="Diagrama de gradería accesible">
+    <title>Gradería: ${d.label}</title>
+    <rect x="20" y="220" width="460" height="40" fill="#86efac" opacity="0.4"/>
+    <text x="250" y="245" text-anchor="middle" font-size="11" fill="#166534">Campo de juego</text>
+    ${[0,1,2,3].map(i => `<rect x="${60+i*20}" y="${180-i*25}" width="380" height="20" fill="#cbd5e1" stroke="#475569" stroke-width="1"/>`).join('')}
+    <rect x="200" y="100" width="100" height="60" fill="${d.color}" opacity="0.4" stroke="${d.color}" stroke-width="2"/>
+    <g transform="translate(220,110)">
+      <circle cx="15" cy="5" r="5" fill="#1e293b"/>
+      <rect x="5" y="12" width="20" height="15" fill="#1e293b" rx="2"/>
+      <circle cx="5" cy="32" r="6" fill="none" stroke="#1e293b" stroke-width="2"/>
+      <circle cx="25" cy="32" r="6" fill="none" stroke="#1e293b" stroke-width="2"/>
+    </g>
+    ${espacio === '90x140' ? `<g transform="translate(260,115)"><circle cx="10" cy="10" r="6" fill="#1e293b"/><rect x="3" y="18" width="14" height="20" fill="#1e293b" rx="2"/></g>` : ''}
+    <text x="250" y="30" text-anchor="middle" font-size="14" font-weight="bold" fill="#1e293b">${d.label}</text>
+  </svg>`;
+}
+
+function svgExhibicion(v) {
+  const altura = Number(v.altura) || 110;
+  const aprox = Number(v.aproximacion) || 120;
+  const color = altura <= 120 ? "#22c55e" : altura <= 135 ? "#eab308" : "#ef4444";
+  
+  return `<svg viewBox="0 0 500 300" class="w-full h-auto max-h-72 bg-slate-50 rounded-lg border" role="img" aria-label="Diagrama de exhibición accesible">
+    <title>Exhibición: altura ${altura} cm</title>
+    <line x1="40" y1="260" x2="460" y2="260" stroke="#475569" stroke-width="2"/>
+    <rect x="280" y="${260-altura*1.5}" width="100" height="${altura*1.5}" fill="#e2e8f0" stroke="#1e293b" stroke-width="2"/>
+    <circle cx="330" cy="${260-altura*0.75}" r="15" fill="${color}" opacity="0.6"/>
+    <line x1="270" y1="${260-120*1.5}" x2="390" y2="${260-120*1.5}" stroke="#22c55e" stroke-width="1.5" stroke-dasharray="4"/>
+    <text x="400" y="${260-120*1.5+4}" font-size="11" fill="#22c55e">120 cm (máx)</text>
+    <text x="420" y="${260-altura*0.75}" font-size="13" font-weight="bold" fill="#1e293b">${altura} cm</text>
+    <text x="250" y="285" text-anchor="middle" font-size="11" fill="#475569">Exhibición accesible · altura máx 120 cm</text>
+  </svg>`;
+}
+
+const generadoresSVG = {
+  rampa: svgRampa,
+  puerta: svgPuerta,
+  ascensor: svgAscensor,
+  aseo: svgAseo,
+  cocina: svgCocina,
+  graderia: svgGraderia,
+  exhibicion: svgExhibicion
+};
+
+// ============================================
+// RENDERIZADO
+// ============================================
+function getListaElementos() {
+  const elementos = [];
+  if (criterios.comun) {
+    Object.keys(criterios.comun).forEach(k => elementos.push({id:k, ...criterios.comun[k], comun:true}));
+  }
+  if (criterios[estado.tipologia]) {
+    Object.keys(criterios[estado.tipologia]).forEach(k => elementos.push({id:k, ...criterios[estado.tipologia][k]}));
+  }
+  return elementos;
+}
+
+function renderListaElementos() {
+  const lista = document.getElementById('listaElementos');
+  const elementos = getListaElementos();
+  lista.innerHTML = elementos.map(e => `
+    <button onclick="seleccionarElemento('${e.id}')" 
+            class="w-full text-left px-3 py-2 rounded-lg text-sm font-medium transition fade-in
+                   ${estado.elementoActivo === e.id ? 'bg-blue-600 text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}"
+            aria-pressed="${estado.elementoActivo === e.id}">
+      ${e.nombre}
+    </button>
+  `).join('');
+}
+
+function renderSVG() {
+  const generador = generadoresSVG[estado.elementoActivo];
+  const contenedor = document.getElementById('visualizadorSVG');
+  if (generador) {
+    contenedor.innerHTML = generador(estado.valores);
+    contenedor.classList.add('fade-in');
+  } else {
+    contenedor.innerHTML = '<div class="text-center py-12 text-slate-400">Selecciona un elemento con visualización</div>';
+  }
+}
+
+function renderControles() {
+  const elem = criterios[estado.tipologia]?.[estado.elementoActivo] || criterios.comun?.[estado.elementoActivo];
+  if (!elem) return;
+  
+  const contenedor = document.getElementById('controlesParametros');
+  contenedor.innerHTML = elem.parametros.map(p => {
+    const valor = estado.valores[p.id] ?? p.default ?? p.opciones?.[0].valor;
+    const eval_ = evaluarParametro(estado.tipologia, estado.elementoActivo, p.id, valor);
+    
+    if (p.tipo === 'select') {
+      return `
+        <div class="p-3 bg-slate-50 rounded-lg fade-in">
+          <label class="block text-sm font-semibold mb-2">${p.label}</label>
+          <select onchange="cambiarValor('${p.id}', this.value)" class="w-full px-3 py-2 border rounded" aria-label="${p.label}">
+            ${p.opciones.map(o => `<option value="${o.valor}" ${valor===o.valor?'selected':''}>${o.label}</option>`).join('')}
+          </select>
+          <div class="resultado ${eval_.estado} mt-2 p-2 text-xs">${eval_.mensaje}</div>
+          ${estado.modoTecnico && eval_.articulo ? `<div class="referencia-tecnica mt-2 p-2 text-xs">📜 ${eval_.articulo}</div>` : ''}
+        </div>
+      `;
+    }
+    
+    return `
+      <div class="p-3 bg-slate-50 rounded-lg fade-in">
+        <label class="block text-sm font-semibold mb-2">${p.label}</label>
+        <div class="flex items-center gap-3">
+          <input type="range" min="${p.min}" max="${p.max}" step="${p.step}" value="${valor}"
+                 oninput="cambiarValor('${p.id}', this.value)" class="flex-1"
+                 aria-label="${p.label}" aria-valuemin="${p.min}" aria-valuemax="${p.max}" aria-valuenow="${valor}">
+          <span class="text-sm font-bold min-w-[70px] text-right">${valor} ${p.unidad || ''}</span>
+        </div>
+        <div class="resultado ${eval_.estado} mt-2 p-2 text-xs">${eval_.mensaje}</div>
+        ${estado.modoTecnico && eval_.articulo ? `<div class="referencia-tecnica mt-2 p-2 text-xs">📜 ${eval_.articulo}</div>` : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+function renderCadena() {
+  const cadena = cadenas[estado.tipologia] || [];
+  const contenedor = document.getElementById('cadenaAccesibilidad');
+  
+  // Calcular estado basado en evaluaciones reales
+  const evaluaciones = calcularTodasEvaluaciones();
+  const estados = cadena.map((paso, i) => {
+    // Buscar evaluaciones relacionadas con este paso
+    const evalsRelacionadas = evaluaciones.filter(e => {
+      if (paso.id === 'entrada' || paso.id === 'acceso') return e.elementoId === 'puerta';
+      if (paso.id === 'ascensor') return e.elementoId === 'ascensor';
+      if (paso.id === 'pasillo' || paso.id === 'itinerario') return e.elementoId === 'itinerario';
+      if (paso.id === 'graderia') return e.elementoId === 'graderia';
+      if (paso.id === 'vestuario') return e.elementoId === 'vestuario';
+      if (paso.id === 'senalizacion') return e.elementoId === 'senalizacion';
+      return false;
+    });
+    
+    if (evalsRelacionadas.length === 0) return 'pendiente';
+    const tieneRojo = evalsRelacionadas.some(e => e.estado === 'rojo');
+    const tieneAmarillo = evalsRelacionadas.some(e => e.estado === 'amarillo');
+    return tieneRojo ? 'rojo' : tieneAmarillo ? 'amarillo' : 'verde';
+  });
+  
+  contenedor.innerHTML = cadena.map((paso, i) => `
+    <div class="flex items-center">
+      <div class="eslabon-${estados[i]} flex flex-col items-center p-3 rounded-lg min-w-[100px]">
+        <span class="text-2xl">${paso.icon}</span>
+        <span class="text-xs font-semibold text-center mt-1">${paso.label}</span>
+        ${paso.critico ? '<span class="text-xs text-red-600 font-bold">⚠ Crítico</span>' : ''}
+      </div>
+      ${i < cadena.length - 1 ? '<div class="mx-1 text-slate-400 text-xl">→</div>' : ''}
+    </div>
+  `).join('');
+}
+
+function calcularTodasEvaluaciones() {
+  const evaluaciones = [];
+  const elementos = getListaElementos();
+  elementos.forEach(elem => {
+    elem.parametros.forEach(p => {
+      const valor = estado.valores[p.id] ?? p.default ?? p.opciones?.[0].valor;
+      if (valor !== undefined) {
+        const eval_ = evaluarParametro(estado.tipologia, elem.id, p.id, valor);
+        evaluaciones.push({ elementoId: elem.id, elemento: elem.nombre, parametro: p.label, ...eval_ });
+      }
+    });
+  });
+  return evaluaciones;
+}
+
+function renderAuditoria() {
+  const evaluaciones = calcularTodasEvaluaciones();
+  const indice = calcularIndice(evaluaciones);
+  
+  document.getElementById('gaugeNumero').textContent = indice.puntuacion;
+  document.getElementById('gaugeNumero').style.color = indice.color;
+  document.getElementById('gaugeCircle').setAttribute('stroke', indice.color);
+  document.getElementById('gaugeCircle').setAttribute('stroke-dasharray', `${indice.puntuacion * 2.51} 251`);
+  document.getElementById('nivelAccesibilidad').textContent = indice.nivel;
+  document.getElementById('nivelAccesibilidad').style.color = indice.color;
+  document.getElementById('contadorEvaluaciones').textContent = `${indice.total} elementos evaluados${indice.hayBarreraCritica ? ' · ⚠ Barrera crítica' : ''}`;
+  document.getElementById('contadorVerde').textContent = indice.verdes;
+  document.getElementById('contadorAmarillo').textContent = indice.amarillos;
+  document.getElementById('contadorRojo').textContent = indice.rojos;
+  
+  const recomendaciones = evaluaciones.filter(e => e.estado === 'rojo').slice(0, 5);
+  document.getElementById('listaRecomendaciones').innerHTML = recomendaciones.length > 0
+    ? recomendaciones.map(r => `<li>❌ ${r.elemento}: ${r.parametro}</li>`).join('')
+    : '<li class="text-green-600">✅ Sin barreras críticas detectadas</li>';
+}
+
+function renderNormativa() {
+  const ccaa = modificacionesCCAA[estado.ccaa];
+  document.getElementById('normativaAplicable').textContent = ccaa ? ccaa.normativa : 'CTE DB-SUA + RD 505/2007 + UNE 170001:2023';
+  document.getElementById('descripcionCCAA').textContent = ccaa ? ccaa.descripcion : '';
+}
+
+function renderTodo() {
+  renderListaElementos();
+  renderSVG();
+  renderControles();
+  renderCadena();
+  renderAuditoria();
+  renderNormativa();
+}
+
+// ============================================
+// EVENTOS
+// ============================================
+function seleccionarElemento(id) {
+  estado.elementoActivo = id;
+  renderTodo();
+}
+
+function cambiarValor(paramId, valor) {
+  estado.valores[paramId] = valor;
+  renderSVG();
+  renderControles();
+  renderCadena();
+  renderAuditoria();
+}
+
+function seleccionarTipologia(tipo) {
+  estado.tipologia = tipo;
+  const primerElemento = Object.keys(criterios[tipo] || criterios.comun)[0];
+  estado.elementoActivo = primerElemento;
+  estado.valores = {};
+  
+  document.querySelectorAll('#selectorTipologia button').forEach(btn => {
+    const activo = btn.dataset.tipo === tipo;
+    btn.className = `${activo ? 'tab-activa' : 'tab-inactiva'} px-4 py-2 rounded-lg font-semibold`;
+    btn.setAttribute('aria-selected', activo);
+  });
+  
+  renderTodo();
+}
+
+function exportarPDF() {
+  const evaluaciones = calcularTodasEvaluaciones();
+  const indice = calcularIndice(evaluaciones);
+  const ccaa = modificacionesCCAA[estado.ccaa];
+  
+  const html = `<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Informe Accesibilidad - Barreras Zero</title>
+<style>
+  body { font-family: Arial, sans-serif; margin: 40px; color: #0f172a; }
+  h1 { color: #1e40af; border-bottom: 3px solid #1e40af; padding-bottom: 10px; }
+  h2 { color: #1e40af; margin-top: 30px; border-bottom: 2px solid #1e40af; padding-bottom: 5px; }
+  .indice { border-left: 6px solid ${indice.color}; padding: 15px; background: #f8fafc; margin: 20px 0; }
+  .puntos { font-size: 48px; font-weight: bold; color: ${indice.color}; }
+  table { width: 100%; border-collapse: collapse; margin: 15px 0; font-size: 11px; }
+  th { background: #1e40af; color: white; padding: 8px; text-align: left; }
+  td { border: 1px solid #ddd; padding: 6px; }
+  .verde { color: #15803d; font-weight: bold; }
+  .amarillo { color: #a16207; font-weight: bold; }
+  .rojo { color: #b91c1c; font-weight: bold; }
+  .legal { margin-top: 40px; font-size: 9px; color: #64748b; border-top: 2px solid #ccc; padding-top: 10px; }
+</style></head>
+<body>
+  <h1>Informe de Accesibilidad Universal</h1>
+  <p><strong>Tipología:</strong> ${estado.tipologia} · <strong>Fecha:</strong> ${new Date().toLocaleDateString('es-ES')}</p>
+  <p><strong>Normativa:</strong> ${ccaa ? ccaa.normativa : 'CTE DB-SUA + RD 505/2007'}</p>
+  
+  <div class="indice">
+    <div class="puntos">${indice.puntuacion}/100</div>
+    <div style="font-size:18px;font-weight:bold">${indice.nivel}</div>
+    <div>${indice.total} elementos evaluados${indice.hayBarreraCritica ? ' · ⚠ BARRERA CRÍTICA' : ''}</div>
+  </div>
+  
+  <h2>Detalle de Evaluaciones</h2>
+  <table>
+    <thead><tr><th>Elemento</th><th>Parámetro</th><th>Valor</th><th>Estado</th></tr></thead>
+    <tbody>
+      ${evaluaciones.map(e => `<tr>
+        <td>${e.elemento}</td>
+        <td>${e.parametro}</td>
+        <td>${e.valor || '-'}</td>
+        <td class="${e.estado}">${e.estado.toUpperCase()}</td>
+      </tr>`).join('')}
+    </tbody>
+  </table>
+  
+  <h2>Acciones Prioritarias</h2>
+  <ol>
+    ${evaluaciones.filter(e => e.estado === 'rojo').map(r => `<li><strong>${r.elemento}:</strong> ${r.parametro}</li>`).join('') || '<li>Sin barreras críticas</li>'}
+  </ol>
+  
+  <p class="legal">
+    <strong>AVISO LEGAL:</strong> Informe generado con Barreras Zero. Documento orientativo basado en ${ccaa ? ccaa.normativa : 'CTE DB-SUA + RD 505/2007'}. 
+    No sustituye la verificación profesional ni la normativa autonómica aplicable. Para informes con validez jurídica, 
+    consulte a un técnico competente en accesibilidad universal.
+  </p>
+</body></html>`;
+
+  const ventana = window.open('', '_blank');
+  ventana.document.write(html);
+  ventana.document.close();
+  setTimeout(() => ventana.print(), 500);
+}
+
+function guardarProyecto() {
+  const nombre = prompt('Nombre del proyecto:');
+  if (!nombre) return;
+  
+  const proyecto = {
+    id: Date.now(),
+    nombre,
+    estado: JSON.parse(JSON.stringify(estado)),
+    fecha: new Date().toISOString()
+  };
+  
+  const proyectos = JSON.parse(localStorage.getItem('barreraszero_proyectos') || '[]');
+  proyectos.push(proyecto);
+  localStorage.setItem('barreraszero_proyectos', JSON.stringify(proyectos));
+  alert('✅ Proyecto "' + nombre + '" guardado correctamente');
+}
+
+function cargarProyectos() {
+  const proyectos = JSON.parse(localStorage.getItem('barreraszero_proyectos') || '[]');
+  const lista = document.getElementById('listaProyectos');
+  
+  if (proyectos.length === 0) {
+    lista.innerHTML = '<p class="text-slate-500 text-center py-4">No hay proyectos guardados</p>';
+  } else {
+    lista.innerHTML = proyectos.map(p => `
+      <div class="flex items-center justify-between p-3 bg-slate-50 rounded">
+        <div>
+          <div class="font-semibold text-sm">${p.nombre}</div>
+          <div class="text-xs text-slate-500">${p.estado.tipologia} · ${new Date(p.fecha).toLocaleDateString('es-ES')}</div>
+        </div>
+        <div class="flex gap-1">
+          <button onclick="cargarProyecto(${p.id})" class="px-2 py-1 bg-blue-500 text-white rounded text-xs">Cargar</button>
+          <button onclick="eliminarProyecto(${p.id})" class="px-2 py-1 bg-red-500 text-white rounded text-xs">🗑️</button>
+        </div>
+      </div>
+    `).join('');
+  }
+  
+  document.getElementById('modalProyectos').classList.remove('hidden');
+}
+
+function cargarProyecto(id) {
+  const proyectos = JSON.parse(localStorage.getItem('barreraszero_proyectos') || '[]');
+  const p = proyectos.find(x => x.id === id);
+  if (p) {
+    estado = JSON.parse(JSON.stringify(p.estado));
+    document.getElementById('selectorCCAA').value = estado.ccaa;
+    seleccionarTipologia(estado.tipologia);
+    estado.elementoActivo = p.estado.elementoActivo;
+    estado.valores = p.estado.valores;
+    renderTodo();
+    cerrarModal();
+    alert('✅ Proyecto "' + p.nombre + '" cargado');
+  }
+}
+
+function eliminarProyecto(id) {
+  if (!confirm('¿Eliminar este proyecto?')) return;
+  let proyectos = JSON.parse(localStorage.getItem('barreraszero_proyectos') || '[]');
+  proyectos = proyectos.filter(p => p.id !== id);
+  localStorage.setItem('barreraszero_proyectos', JSON.stringify(proyectos));
+  cargarProyectos();
+}
+
+function cerrarModal() {
+  document.getElementById('modalProyectos').classList.add('hidden');
+}
+
+// ============================================
+// LISTENERS
+// ============================================
+document.querySelectorAll('#selectorTipologia button').forEach(btn => {
+  btn.addEventListener('click', () => seleccionarTipologia(btn.dataset.tipo));
+});
+
+document.getElementById('selectorCCAA').addEventListener('change', (e) => {
+  estado.ccaa = e.target.value;
+  renderTodo();
+});
+
+document.getElementById('modoTecnico').addEventListener('change', (e) => {
+  estado.modoTecnico = e.target.checked;
+  renderControles();
+});
+
+// Cerrar modal con ESC
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') cerrarModal();
+});
+
+// ============================================
+// INICIALIZACIÓN
+// ============================================
+renderTodo();
+</script>
+
+</body>
+</html>
