@@ -1,0 +1,761 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#122733" />
+    <meta
+      name="description"
+      content="Barreras Zero ayuda a detectar barreras de accesibilidad y generar un plan de actuación orientativo."
+    />
+    <title>Barreras Zero · Accesibilidad universal</title>
+    <style>
+      :root {
+        --ink: #122733;
+        --ink-soft: #5d6b70;
+        --cream: #f5f2ea;
+        --paper: #fffefa;
+        --teal: #167d77;
+        --teal-dark: #0e625d;
+        --coral: #ed7455;
+        --lime: #d8e889;
+        --line: #dfe4df;
+        --white: #ffffff;
+        --shadow: 0 20px 60px rgba(18, 39, 51, 0.12);
+      }
+
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background: var(--cream);
+        font-family: "Segoe UI", Arial, sans-serif;
+        line-height: 1.5;
+      }
+      button, input { font: inherit; }
+      a { color: inherit; }
+      img, svg { display: block; max-width: 100%; }
+      :focus-visible {
+        outline: 3px solid #2e71cc;
+        outline-offset: 4px;
+      }
+      .skip-link {
+        position: fixed;
+        left: 16px;
+        top: -80px;
+        z-index: 100;
+        padding: 12px 16px;
+        border-radius: 8px;
+        background: var(--ink);
+        color: var(--white);
+      }
+      .skip-link:focus { top: 16px; }
+
+      .shell {
+        width: min(1120px, calc(100% - 40px));
+        margin-inline: auto;
+      }
+      .nav-wrap {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        border-bottom: 1px solid rgba(18, 39, 51, 0.08);
+        background: rgba(245, 242, 234, 0.92);
+        backdrop-filter: blur(14px);
+      }
+      nav {
+        min-height: 76px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+      }
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        text-decoration: none;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+      }
+      .brand-mark {
+        width: 38px;
+        height: 38px;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        background: var(--ink);
+        color: var(--lime);
+        font-size: 19px;
+        transform: rotate(-8deg);
+      }
+      .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 28px;
+      }
+      .nav-links a {
+        text-decoration: none;
+        font-size: 0.95rem;
+        font-weight: 700;
+      }
+      .nav-links a:not(.button):hover { color: var(--teal); }
+      .button {
+        min-height: 48px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        border: 0;
+        border-radius: 999px;
+        padding: 12px 22px;
+        background: var(--teal);
+        color: var(--white);
+        text-decoration: none;
+        font-weight: 800;
+        box-shadow: 0 8px 24px rgba(22, 125, 119, 0.18);
+        cursor: pointer;
+        transition: transform 160ms ease, background 160ms ease;
+      }
+      .button:hover { background: var(--teal-dark); transform: translateY(-2px); }
+      .button-light { background: var(--lime); color: var(--ink); }
+      .button-light:hover { background: #cbdc73; }
+      .button-outline {
+        border: 1px solid var(--ink);
+        background: transparent;
+        color: var(--ink);
+        box-shadow: none;
+      }
+      .button-outline:hover { background: var(--ink); color: var(--white); }
+      .menu-button {
+        display: none;
+        width: 44px;
+        height: 44px;
+        border: 1px solid var(--line);
+        border-radius: 50%;
+        background: var(--paper);
+      }
+
+      .hero {
+        min-height: 690px;
+        display: grid;
+        grid-template-columns: 1.02fr 0.98fr;
+        align-items: center;
+        gap: 54px;
+        padding-block: 72px 88px;
+      }
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 18px;
+        color: var(--teal-dark);
+        font-size: 0.78rem;
+        font-weight: 900;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      .eyebrow::before {
+        content: "";
+        width: 34px;
+        height: 3px;
+        border-radius: 99px;
+        background: var(--coral);
+      }
+      h1, h2, h3, p { margin-top: 0; }
+      h1 {
+        max-width: 650px;
+        margin-bottom: 22px;
+        font-size: clamp(3.2rem, 7vw, 6.2rem);
+        line-height: 0.91;
+        letter-spacing: -0.065em;
+      }
+      h1 em {
+        color: var(--teal);
+        font-family: Georgia, serif;
+        font-weight: 400;
+      }
+      .hero-copy {
+        max-width: 570px;
+        margin-bottom: 32px;
+        color: var(--ink-soft);
+        font-size: 1.12rem;
+      }
+      .hero-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+      .hero-meta {
+        display: flex;
+        gap: 24px;
+        margin-top: 30px;
+        color: var(--ink-soft);
+        font-size: 0.85rem;
+        font-weight: 700;
+      }
+      .hero-meta span { display: inline-flex; align-items: center; gap: 8px; }
+      .hero-meta span::before {
+        content: "✓";
+        width: 20px;
+        height: 20px;
+        display: inline-grid;
+        place-items: center;
+        border-radius: 50%;
+        background: var(--lime);
+        color: var(--ink);
+      }
+
+      .demo-card {
+        position: relative;
+        min-height: 520px;
+        overflow: hidden;
+        border-radius: 32px;
+        background: var(--ink);
+        box-shadow: var(--shadow);
+      }
+      .demo-card::before {
+        content: "";
+        position: absolute;
+        width: 260px;
+        height: 260px;
+        right: -90px;
+        top: -90px;
+        border: 46px solid rgba(216, 232, 137, 0.14);
+        border-radius: 50%;
+      }
+      .demo-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 24px 28px 10px;
+        color: var(--white);
+      }
+      .demo-top strong { font-size: 1.05rem; }
+      .status-pill {
+        padding: 7px 11px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.1);
+        color: #dce8e6;
+        font-size: 0.74rem;
+        font-weight: 800;
+      }
+      .demo-body {
+        position: absolute;
+        inset: 82px 24px 24px;
+        display: grid;
+        grid-template-rows: 1fr auto;
+        gap: 14px;
+      }
+      .building {
+        position: relative;
+        overflow: hidden;
+        border-radius: 20px;
+        background: #e9ece4;
+        box-shadow: inset 0 0 0 1px rgba(255,255,255,.4);
+      }
+      .building-grid {
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(rgba(18,39,51,.07) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(18,39,51,.07) 1px, transparent 1px);
+        background-size: 28px 28px;
+      }
+      .door {
+        position: absolute;
+        right: 18%;
+        bottom: 18%;
+        width: 82px;
+        height: 150px;
+        border: 8px solid var(--ink);
+        border-bottom: 0;
+        border-radius: 42px 42px 0 0;
+        background: #fafaf6;
+      }
+      .door::after {
+        content: "";
+        position: absolute;
+        right: 12px;
+        top: 72px;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--coral);
+      }
+      .ramp {
+        position: absolute;
+        left: 10%;
+        bottom: 18%;
+        width: 46%;
+        height: 64px;
+        border: 6px solid var(--teal);
+        border-top: 0;
+        border-right: 0;
+        transform: skewY(-12deg);
+        border-radius: 0 0 0 8px;
+      }
+      .ramp::after {
+        content: "";
+        position: absolute;
+        width: 100%;
+        height: 4px;
+        left: 0;
+        bottom: 16px;
+        background: repeating-linear-gradient(90deg, var(--teal) 0 10px, transparent 10px 16px);
+      }
+      .demo-score {
+        display: grid;
+        grid-template-columns: 92px 1fr;
+        align-items: center;
+        gap: 14px;
+        padding: 16px;
+        border-radius: 18px;
+        background: var(--paper);
+      }
+      .score-ring {
+        width: 74px;
+        height: 74px;
+        display: grid;
+        place-items: center;
+        border: 8px solid #f1b83b;
+        border-radius: 50%;
+        font-size: 1.35rem;
+        font-weight: 900;
+      }
+      .score-copy strong { display: block; margin-bottom: 4px; }
+      .score-copy span { color: var(--ink-soft); font-size: 0.82rem; }
+
+      .trust {
+        border-block: 1px solid var(--line);
+        background: rgba(255, 254, 250, 0.5);
+      }
+      .trust-row {
+        min-height: 118px;
+        display: grid;
+        grid-template-columns: 1.15fr repeat(3, 1fr);
+        align-items: center;
+      }
+      .trust-row p { margin: 0; color: var(--ink-soft); font-weight: 700; }
+      .trust-item {
+        min-height: 58px;
+        display: grid;
+        place-items: center;
+        border-left: 1px solid var(--line);
+        text-align: center;
+        font-size: 0.84rem;
+        font-weight: 900;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+
+      .section { padding-block: 110px; }
+      .section-head {
+        max-width: 720px;
+        margin-bottom: 46px;
+      }
+      .section-head h2 {
+        margin-bottom: 14px;
+        font-size: clamp(2.4rem, 5vw, 4.5rem);
+        line-height: 0.98;
+        letter-spacing: -0.055em;
+      }
+      .section-head p { color: var(--ink-soft); font-size: 1.08rem; }
+
+      .features {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 18px;
+      }
+      .feature {
+        min-height: 330px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 30px;
+        border: 1px solid var(--line);
+        border-radius: 24px;
+        background: var(--paper);
+      }
+      .feature:nth-child(2) { background: var(--lime); }
+      .feature:nth-child(3) { background: var(--ink); color: var(--white); }
+      .feature-number {
+        width: 44px;
+        height: 44px;
+        display: grid;
+        place-items: center;
+        border: 1px solid currentColor;
+        border-radius: 50%;
+        font-family: Georgia, serif;
+        font-style: italic;
+      }
+      .feature h3 {
+        margin: 70px 0 10px;
+        font-size: 1.45rem;
+        letter-spacing: -0.03em;
+      }
+      .feature p { margin: 0; color: var(--ink-soft); }
+      .feature:nth-child(3) p { color: #cedad8; }
+
+      .process {
+        background: var(--ink);
+        color: var(--white);
+      }
+      .process-grid {
+        display: grid;
+        grid-template-columns: 0.72fr 1.28fr;
+        gap: 70px;
+        align-items: start;
+      }
+      .process .eyebrow { color: var(--lime); }
+      .process .section-head p { color: #bfcaca; }
+      .steps { border-top: 1px solid rgba(255,255,255,.15); }
+      .step {
+        display: grid;
+        grid-template-columns: 60px 1fr;
+        gap: 18px;
+        padding: 26px 0;
+        border-bottom: 1px solid rgba(255,255,255,.15);
+      }
+      .step-index {
+        color: var(--lime);
+        font-family: Georgia, serif;
+        font-size: 1.4rem;
+        font-style: italic;
+      }
+      .step h3 { margin: 0 0 6px; font-size: 1.25rem; }
+      .step p { margin: 0; color: #bfcaca; }
+
+      .check-section {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 70px;
+        align-items: center;
+      }
+      .check-panel {
+        padding: 34px;
+        border-radius: 28px;
+        background: var(--paper);
+        box-shadow: var(--shadow);
+      }
+      .check-panel label {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 18px;
+        font-weight: 800;
+      }
+      input[type="range"] {
+        width: 100%;
+        accent-color: var(--teal);
+      }
+      .check-result {
+        margin-top: 24px;
+        padding: 20px;
+        border-radius: 16px;
+        background: #fff1b8;
+      }
+      .check-result strong { display: block; margin-bottom: 4px; }
+      .check-result span { color: var(--ink-soft); font-size: 0.92rem; }
+
+      .cta {
+        margin-bottom: 30px;
+        padding: 70px;
+        border-radius: 32px;
+        background: var(--coral);
+        color: var(--ink);
+      }
+      .cta-row {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 30px;
+      }
+      .cta h2 {
+        max-width: 720px;
+        margin: 0;
+        font-size: clamp(2.5rem, 6vw, 5.2rem);
+        line-height: 0.95;
+        letter-spacing: -0.06em;
+      }
+      footer {
+        min-height: 110px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        color: var(--ink-soft);
+        font-size: 0.86rem;
+      }
+      footer p { margin: 0; }
+
+      @media (max-width: 900px) {
+        .hero { grid-template-columns: 1fr; padding-top: 48px; }
+        .hero-copy { max-width: 680px; }
+        .demo-card { min-height: 500px; }
+        .trust-row { grid-template-columns: 1fr repeat(3, 1fr); }
+        .features { grid-template-columns: 1fr; }
+        .feature { min-height: 260px; }
+        .feature h3 { margin-top: 40px; }
+        .process-grid, .check-section { grid-template-columns: 1fr; }
+      }
+      @media (max-width: 680px) {
+        .shell { width: min(100% - 28px, 1120px); }
+        nav { min-height: 68px; }
+        .menu-button { display: grid; place-items: center; }
+        .nav-links {
+          position: absolute;
+          left: 14px;
+          right: 14px;
+          top: 76px;
+          display: none;
+          align-items: stretch;
+          flex-direction: column;
+          gap: 4px;
+          padding: 12px;
+          border: 1px solid var(--line);
+          border-radius: 18px;
+          background: var(--paper);
+          box-shadow: var(--shadow);
+        }
+        .nav-links.open { display: flex; }
+        .nav-links a { padding: 12px; }
+        .nav-links .button { margin-top: 4px; color: var(--white); }
+        h1 { font-size: clamp(3.2rem, 17vw, 5.2rem); }
+        .hero { min-height: auto; gap: 44px; padding-block: 48px 64px; }
+        .hero-meta { flex-direction: column; gap: 8px; }
+        .demo-card { min-height: 440px; border-radius: 24px; }
+        .demo-body { inset: 74px 12px 12px; }
+        .trust-row { grid-template-columns: 1fr; padding-block: 24px; gap: 16px; }
+        .trust-item { border: 0; border-top: 1px solid var(--line); min-height: 48px; }
+        .section { padding-block: 76px; }
+        .check-section { gap: 36px; }
+        .check-panel { padding: 22px; }
+        .cta { padding: 38px 24px; }
+        .cta-row { align-items: start; flex-direction: column; }
+        footer { align-items: flex-start; flex-direction: column; justify-content: center; gap: 8px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        *, *::before, *::after { transition: none !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip-link" href="#contenido">Saltar al contenido</a>
+    <header class="nav-wrap">
+      <nav class="shell" aria-label="Navegación principal">
+        <a class="brand" href="#" aria-label="Barreras Zero, inicio">
+          <span class="brand-mark" aria-hidden="true">BZ</span>
+          <span>Barreras Zero</span>
+        </a>
+        <button class="menu-button" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Abrir menú">
+          ☰
+        </button>
+        <div class="nav-links" id="nav-links">
+          <a href="#solucion">Solución</a>
+          <a href="#como-funciona">Cómo funciona</a>
+          <a href="#comprobador">Comprobador</a>
+          <a class="button" href="assets/aistudio/Qwen_html_20261209_sbp1elpe9_1d65cc5b.html">Abrir simulador</a>
+        </div>
+      </nav>
+    </header>
+
+    <main id="contenido">
+      <section class="shell hero" aria-labelledby="titulo-principal">
+        <div>
+          <p class="eyebrow">Accesibilidad práctica</p>
+          <h1 id="titulo-principal">Menos barreras.<br /><em>Más vida.</em></h1>
+          <p class="hero-copy">
+            Evalúa itinerarios, entradas y espacios con una guía visual orientativa basada en normativa española.
+          </p>
+          <div class="hero-actions">
+            <a class="button" href="assets/aistudio/Qwen_html_20261209_sbp1elpe9_1d65cc5b.html">
+              Empezar evaluación <span aria-hidden="true">→</span>
+            </a>
+            <a class="button button-outline" href="#como-funciona">Ver cómo funciona</a>
+          </div>
+          <div class="hero-meta" aria-label="Características principales">
+            <span>Sin instalación</span>
+            <span>Resultados instantáneos</span>
+          </div>
+        </div>
+
+        <div class="demo-card" aria-label="Vista previa de una evaluación de accesibilidad">
+          <div class="demo-top">
+            <strong>Evaluación residencial</strong>
+            <span class="status-pill">En curso</span>
+          </div>
+          <div class="demo-body">
+            <div class="building" aria-hidden="true">
+              <div class="building-grid"></div>
+              <div class="ramp"></div>
+              <div class="door"></div>
+            </div>
+            <div class="demo-score">
+              <div class="score-ring">72</div>
+              <div class="score-copy">
+                <strong>Cadena parcialmente conforme</strong>
+                <span>2 elementos necesitan revisión</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="trust" aria-label="Normas consideradas">
+        <div class="shell trust-row">
+          <p>Una referencia basada en</p>
+          <div class="trust-item">CTE DB-SUA</div>
+          <div class="trust-item">RD 505/2007</div>
+          <div class="trust-item">UNE 170001:2023</div>
+        </div>
+      </section>
+
+      <section class="shell section" id="solucion" aria-labelledby="solucion-titulo">
+        <div class="section-head">
+          <p class="eyebrow">Una visión completa</p>
+          <h2 id="solucion-titulo">Detecta. Prioriza. Mejora.</h2>
+          <p>
+            Convierte medidas técnicas en una lectura clara para tomar decisiones con más criterio.
+          </p>
+        </div>
+        <div class="features">
+          <article class="feature">
+            <span class="feature-number">01</span>
+            <div>
+              <h3>Evalúa cada elemento</h3>
+              <p>Analiza rampas, puertas, ascensores, aseos y otros puntos clave según su tipología.</p>
+            </div>
+          </article>
+          <article class="feature">
+            <span class="feature-number">02</span>
+            <div>
+              <h3>Visualiza el itinerario</h3>
+              <p>Comprende cómo se conecta toda la cadena accesible y dónde se produce una ruptura.</p>
+            </div>
+          </article>
+          <article class="feature">
+            <span class="feature-number">03</span>
+            <div>
+              <h3>Prepara un plan</h3>
+              <p>Identifica acciones prioritarias y comparte una primera guía de mejora con tu equipo.</p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="process" id="como-funciona" aria-labelledby="proceso-titulo">
+        <div class="shell section process-grid">
+          <div class="section-head">
+            <p class="eyebrow">Proceso sencillo</p>
+            <h2 id="proceso-titulo">De la medida a la acción.</h2>
+            <p>Configura el espacio y obtiene una revisión orientativa en pocos pasos.</p>
+          </div>
+          <div class="steps">
+            <article class="step">
+              <span class="step-index">1.</span>
+              <div>
+                <h3>Elige el edificio</h3>
+                <p>Selecciona la tipología residencial, deportiva o cultural.</p>
+              </div>
+            </article>
+            <article class="step">
+              <span class="step-index">2.</span>
+              <div>
+                <h3>Introduce las medidas</h3>
+                <p>Ajusta anchuras, pendientes y elementos con controles visuales.</p>
+              </div>
+            </article>
+            <article class="step">
+              <span class="step-index">3.</span>
+              <div>
+                <h3>Revisa el resultado</h3>
+                <p>Consulta estados, acciones prioritarias y el índice global.</p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="shell section check-section" id="comprobador" aria-labelledby="comprobador-titulo">
+        <div>
+          <p class="eyebrow">Comprobación rápida</p>
+          <h2 id="comprobador-titulo" class="section-head">¿La puerta es suficientemente amplia?</h2>
+          <p>
+            Prueba una medida básica. En espacios de uso público, una apertura clara de al menos 120 cm es el punto de referencia orientativo.
+          </p>
+        </div>
+        <div class="check-panel">
+          <label for="ancho-puerta">
+            <span>Ancho libre</span>
+            <output id="valor-ancho" for="ancho-puerta">120 cm</output>
+          </label>
+          <input id="ancho-puerta" type="range" min="70" max="160" value="120" step="5" />
+          <div class="check-result" id="check-result" role="status" aria-live="polite">
+            <strong id="check-titulo">Conforme orientativo</strong>
+            <span id="check-texto">La medida alcanza el ancho mínimo habitual de referencia.</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="shell cta" aria-labelledby="cta-titulo">
+        <div class="cta-row">
+          <h2 id="cta-titulo">Construyamos espacios para todos.</h2>
+          <a class="button button-light" href="assets/aistudio/Qwen_html_20261209_sbp1elpe9_1d65cc5b.html">
+            Abrir simulador <span aria-hidden="true">→</span>
+          </a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="shell">
+      <p>© 2026 Barreras Zero</p>
+      <p>Herramienta orientativa · No sustituye una inspección profesional</p>
+    </footer>
+
+    <script>
+      const menuButton = document.querySelector(".menu-button");
+      const navLinks = document.querySelector(".nav-links");
+
+      menuButton.addEventListener("click", () => {
+        const isOpen = menuButton.getAttribute("aria-expanded") === "true";
+        menuButton.setAttribute("aria-expanded", String(!isOpen));
+        menuButton.setAttribute("aria-label", isOpen ? "Abrir menú" : "Cerrar menú");
+        navLinks.classList.toggle("open", !isOpen);
+      });
+
+      navLinks.querySelectorAll("a").forEach((link) => {
+        link.addEventListener("click", () => {
+          navLinks.classList.remove("open");
+          menuButton.setAttribute("aria-expanded", "false");
+          menuButton.setAttribute("aria-label", "Abrir menú");
+        });
+      });
+
+      const ancho = document.querySelector("#ancho-puerta");
+      const valor = document.querySelector("#valor-ancho");
+      const resultado = document.querySelector("#check-result");
+      const titulo = document.querySelector("#check-titulo");
+      const texto = document.querySelector("#check-texto");
+
+      ancho.addEventListener("input", () => {
+        const medida = Number(ancho.value);
+        valor.value = `${medida} cm`;
+
+        if (medida >= 120) {
+          resultado.style.background = "#dcefb7";
+          titulo.textContent = "Conforme orientativo";
+          texto.textContent = "La medida alcanza el ancho mínimo habitual de referencia.";
+        } else if (medida >= 100) {
+          resultado.style.background = "#fff1b8";
+          titulo.textContent = "Aviso";
+          texto.textContent = "Puede ser insuficiente en usos públicos o según la configuración.";
+        } else {
+          resultado.style.background = "#ffdcd1";
+          titulo.textContent = "No conforme orientativo";
+          texto.textContent = "La apertura probablemente presenta una barrera y requiere revisión.";
+        }
+      });
+    </script>
+  </body>
+</html>
